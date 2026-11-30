@@ -78,7 +78,6 @@ jobs:
       - run: ./scripts/Verify-Dependencies.ps1 -Project src/Nepply.DesktopGuardian/Nepply.DesktopGuardian.csproj -Report artifacts/security/guardian-audit.json
       - run: dotnet publish src/Nepply/Nepply.csproj -c Release --no-restore -p:PublishSingleFile=false -p:IncludeNativeLibrariesForSelfExtract=false -o artifacts/ci-msix-payload
       - run: ./scripts/Verify-RuntimePayload.ps1 -Directory artifacts/ci-msix-payload
-      - run: ./scripts/Publish-DesktopGuardian.ps1 -OutputDirectory artifacts/ci-msix-payload/guardian
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         continue-on-error: true
@@ -89,6 +88,8 @@ jobs:
           retention-days: 3
       - run: dotnet publish src/Nepply/Nepply.csproj -c Release -o artifacts/ci-release --no-restore
       - run: ./scripts/Publish-DesktopGuardian.ps1 -OutputDirectory artifacts/ci-release/guardian
+      - run: ./tests/Nepply.Tests/bin/Release/net10.0-windows10.0.19041.0/win-x64/Nepply.Tests.exe artifacts/ci-aot-guardian --guardian-connection (Resolve-Path './artifacts/ci-release/guardian/Nepply.DesktopGuardian.exe').Path
+        timeout-minutes: 4
       - run: ./scripts/Collect-ThirdPartyNotices.ps1 -Destination artifacts/ci-release/licenses -RequireComplete
       - run: ./scripts/Release-Manifest.ps1 -Directory artifacts/ci-release -Mode Create
       - run: ./scripts/Release-Manifest.ps1 -Directory artifacts/ci-release -Mode Verify

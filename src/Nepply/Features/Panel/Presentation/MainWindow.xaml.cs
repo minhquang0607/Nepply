@@ -33,6 +33,8 @@ public partial class MainWindow : Window
     internal bool AllowPreviewIsland { get; set; }
     private GlobalHotkeyService? _hotkey;
     private StartupCoordinator? _startup;
+    private DisplayPowerWatcher? _displayPower;
+    private HwndSource? _explorerRestartSource;
     private UserMessage? _hotkeyFailureNotice;
     private bool? _hotkeyRegistered;
     private DisplayScreen _screen = null!;
@@ -148,7 +150,12 @@ public partial class MainWindow : Window
             _animation = new(PanelTranslate, this, _settings, MainPanel);
             AddHandler(WidgetDrag.ReorderedEvent, new RoutedEventHandler((_, _) => { _settings.WidgetOrder = MonitorPanelView.GetWidgetOrder(); SaveLayout(); }));
             IconPanelView.LayoutChanged += (_, _) => SaveLayout();
-            _animation.VisibilityChanged += visible => { _monitor.Configure(_settings, visible); MonitorPanelView.SetActive(visible && _settings.ShowMonitor); };
+            _animation.VisibilityChanged += visible =>
+            {
+                if (!_smokeTest) ProcessEfficiency.SetEcoQoS(!visible);
+                _monitor.Configure(_settings, visible);
+                MonitorPanelView.SetActive(visible && _settings.ShowMonitor);
+            };
             _edgeTimer.Tick += EdgeTick; _hideTimer.Tick += HideTick;
             _displayTimer.Tick += DisplayRefreshTick;
             _searchSession = new(
@@ -211,9 +218,16 @@ public partial class MainWindow : Window
         if (AppSettings.RecoveryNotice is { } notice)
             MessageBox.Show(LocalizationService.Render(notice), "Nepply", MessageBoxButton.OK, MessageBoxImage.Information);
         _animation.HideInstantly();
-        _edgeTimer.Start();
+        var handle = new WindowInteropHelper(this).Handle;
+        _displayPower = new DisplayPowerWatcher(handle, OnSessionSuspensionChanged);
+        if (!_displayPower.IsSuspended) _edgeTimer.Start();
+        if (!_smokeTest) ProcessEfficiency.SetEcoQoS(true);
         RegisterHotkey();
-        if (ProcessPackageIdentity.IsPackaged) HwndSource.FromHwnd(new WindowInteropHelper(this).Handle)?.AddHook(WatchExplorerRestart);
+        if (ProcessPackageIdentity.IsPackaged)
+        {
+            _explorerRestartSource = HwndSource.FromHwnd(handle);
+            _explorerRestartSource?.AddHook(WatchExplorerRestart);
+        }
         ApplyShellSettings(true, true, userInitiated: false);
         if (!_settings.HasCompletedOnboarding && AppSettings.RecoveryNotice == null)
             Dispatcher.BeginInvoke(ShowWelcome);
@@ -477,9 +491,26 @@ public partial class MainWindow : Window
         CompositionTarget.Rendering -= Frame;
         return new(blocked, slowest, frames);
     }
+    private void OnSessionSuspensionChanged(bool suspended) => Dispatcher.InvokeAsync(() =>
+    {
+        if (_cleaned) return;
+        if (suspended)
+        {
+            _edgeGate.Disarm();
+            _edgeTimer.Stop();
+            _hideTimer.Stop();
+            if (!_smokeTest) ProcessEfficiency.SetEcoQoS(true);
+        }
+        else if (!_edgeTimer.IsEnabled)
+        {
+            _edgeTimer.Start();
+        }
+    });
     public void ShowPanel()
     {
-        if (_cleaned) return; _edgeGate.Disarm(); _hideTimer.Stop(); RefreshStartupNotice(); _animation.Show(); ScheduleHide();
+        if (_cleaned) return;
+        if (!_smokeTest) ProcessEfficiency.SetEcoQoS(false);
+        _edgeGate.Disarm(); _hideTimer.Stop(); RefreshStartupNotice(); _animation.Show(); ScheduleHide();
     }
     // The warning is raised once, so it has to notice being fixed in Task Manager.
     private void RefreshStartupNotice()
@@ -583,7 +614,15 @@ public partial class MainWindow : Window
         // Assigning Interval restarts a DispatcherTimer; change it only on transitions.
         if (_edgeTimer.Interval == interval) return;
         _edgeTimer.Interval = interval;
-        if (interval == EdgePolling.NearEdge) _monitor.PrepareReveal();
+        if (interval == EdgePolling.NearEdge)
+        {
+            if (!_smokeTest) ProcessEfficiency.SetEcoQoS(false);
+            _monitor.PrepareReveal();
+        }
+        else if (interval == EdgePolling.Idle && !_animation.IsVisible && !_animation.IsAnimating && !_smokeTest)
+        {
+            ProcessEfficiency.SetEcoQoS(true);
+        }
     }
     private bool PointerInsidePanel(int screenX, int screenY)
     {
@@ -895,6 +934,9 @@ public partial class MainWindow : Window
     {
         if (_cleaned) return; _cleaned = true;
         _startup?.Dispose();
+        _displayPower?.Dispose(); _displayPower = null;
+        _explorerRestartSource?.RemoveHook(WatchExplorerRestart); _explorerRestartSource = null;
+        ProcessEfficiency.SetEcoQoS(false);
         _edgeTimer.Stop(); _hideTimer.Stop(); _displayTimer.Stop(); _searchSession?.Dispose();
         if (DesktopSearchEditor != null) _searchReveal.Settle(DesktopSearchEditor, false);
         Microsoft.Win32.SystemEvents.DisplaySettingsChanged -= DisplayChanged;

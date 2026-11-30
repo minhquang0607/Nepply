@@ -28,38 +28,8 @@ public partial class App : Application
     {
         // The renderer test harness pumps WPF but must not launch the tray or modify Desktop state.
         if (_testHost) { base.OnStartup(e); return; }
-        if (e.Args.Length == 1 && e.Args[0] == "--restore-desktop")
-        {
-            // Keep the owned lease on timeout; never let a blocked native restore
-            // keep the recovery process alive indefinitely after managed startup.
-            using var deadline = new Timer(_ => Environment.Exit(4), null, TimeSpan.FromSeconds(20), Timeout.InfiniteTimeSpan);
-            // Uninstaller recovery runs before any UI, tray or sensor initialization.
-            // Refuse to race a live app that still owns the user's Desktop lease.
-            try
-            {
-                using var identity = System.Security.Principal.WindowsIdentity.GetCurrent();
-                using var recoveryMutex = new Mutex(false, ProductIdentity.InstancePrefix + (identity.User?.Value ?? Environment.UserName));
-                Shutdown((int)DesktopRecovery.Run(
-                    () => Helpers.InstanceOwnership.TryAcquire(recoveryMutex),
-                    DesktopVisibilityLease.RestorePreviousSession, recoveryMutex.ReleaseMutex));
-            }
-            catch (Exception ex) { AppLogger.Error(ex, "Restore Desktop before uninstall"); Shutdown(1); }
-            return;
-        }
-        if (e.Args.Length == 7 && e.Args[0] == "--desktop-host" && int.TryParse(e.Args[6], out var desktopParentId) && desktopParentId > 0)
-        {
-            try { DesktopScanProcess.RunHost(e.Args[1], e.Args[2] == "1", e.Args[3] == "1", e.Args[4] == "1", e.Args[5] == "raw", desktopParentId); }
-            catch (Exception ex) { AppLogger.Error(ex, "Desktop host"); Shutdown(1); return; }
-            Shutdown(); return;
-        }
-        if (e.Args.Length == 3 && e.Args[0] == "--sensor-host" && int.TryParse(e.Args[2], out var parentId))
-        {
-            try { Services.Telemetry.SensorProcessProvider.RunHost(e.Args[1], parentId); }
-            catch (Exception ex) { AppLogger.Error(ex, "Sensor host"); Shutdown(1); return; }
-            Shutdown(); return;
-        }
-        // Malformed/legacy helper requests must never fall through into a normal desktop session.
-        if (e.Args.Any(arg => arg is "--desktop-host" or "--sensor-host" or "--restore-desktop")) { Shutdown(2); return; }
+        // Production helper modes dispatch in Program.Main before WPF boots; keep this guard as defense-in-depth.
+        if (Program.TryRunHelperMode(e.Args) is int helperExitCode) { Shutdown(helperExitCode); return; }
         bool smokeTest = e.Args.Contains("--smoke-test");
         bool islandPreview = e.Args.Contains("--preview-island");
         _preview = e.Args.Contains("--preview") || smokeTest || islandPreview;

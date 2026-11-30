@@ -29,7 +29,11 @@ Third release candidate, not code-signed. The release date is added when it reac
 
 ### Desktop & performance
 
-- Stopped watching `LastWrite` file-content events in `DesktopWatcherService` so modifying an existing file on the Desktop no longer triggers background rescans every 2 seconds.
+- Built `Nepply.DesktopGuardian.exe` with `.NET 10 NativeAOT`, shrinking the recovery helper from ~73.6 MiB to ~1.91 MiB and bringing `Setup.exe` down to ~56.5 MiB.
+- Dispatched helper modes (`--restore-desktop`, `--desktop-host`, `--sensor-host`) before initializing WPF, paused edge polling while Windows is locked or the display is off, and enabled Windows `EcoQoS` efficiency throttling while the panel is hidden.
+- Added three-tier Desktop window discovery for Windows 11 `24H2–26H2` (`Progman -> WorkerW -> SHELLDLL_DefView`), `SHGetSettings` settle verification to avoid double-toggling when Explorer is busy, and a 1.5-second UI shutdown wait cap.
+- Stopped watching `LastWrite` file-content events and added a lightweight directory fingerprint gate so unchanged Desktops skip periodic background rescans.
+- Applied native Windows 11 rounded corners (`DWMWCP_ROUND`) to secondary dialogs, added a placeholder to the Settings search box, and aligned the top-edge width slider styling.
 - A single oversized icon exceeding dimension limits no longer exhausts the decoded image budget for remaining Desktop icons.
 - The Desktop item Shell context menu now supports `Shift + right-click` for extended verbs (such as *Copy as path* / *Open in Terminal*) and passes `CMIC_MASK_UNICODE`, `CMIC_MASK_PTINVOKE` and `ptInvoke` when invoking commands.
 - Reduced temporary string allocations when reading `.lnk` shortcut destinations.

@@ -13,7 +13,8 @@ internal static class DesktopWatcherTests
         string current = original;
         using var signaled = new AutoResetEvent(false);
         long now = 0;
-        using var watcher = new DesktopWatcherService(() => signaled.Set(), () => [current, current.ToUpperInvariant()], clock: () => now);
+        string digest = "v1";
+        using var watcher = new DesktopWatcherService(() => signaled.Set(), () => [current, current.ToUpperInvariant()], clock: () => now, fingerprint: _ => digest);
         watcher.ReconcileAsync().GetAwaiter().GetResult();
         check("Watcher normalizes duplicate folder paths", watcher.WatchedCount == 1);
         check("Watcher requests initial reconciliation", signaled.WaitOne(3000));
@@ -21,9 +22,16 @@ internal static class DesktopWatcherTests
         check("Healthy watcher does not rescan unchanged Desktop", !signaled.WaitOne(650));
         now = 300001;
         watcher.ReconcileAsync().GetAwaiter().GetResult();
-        check("Slow repair still reconciles missed notifications", signaled.WaitOne(3000));
+        check("Repair interval skips helper spawn when directory fingerprint is unchanged", !signaled.WaitOne(650));
+        now = 600002;
+        digest = "v2";
+        watcher.ReconcileAsync().GetAwaiter().GetResult();
+        check("Repair interval reconciles missed notifications when directory fingerprint changes", signaled.WaitOne(3000));
         watcher.ReconcileAsync().GetAwaiter().GetResult();
         check("Completed scan resets repair deadline", !signaled.WaitOne(650));
+        now = 4200003;
+        watcher.ReconcileAsync().GetAwaiter().GetResult();
+        check("Hourly backstop still reconciles virtual Shell items when files are unchanged", signaled.WaitOne(3000));
         File.WriteAllText(Path.Combine(original, "first.txt"), "fixture");
         check("Watcher receives real filesystem changes", signaled.WaitOne(3000));
         Directory.Move(original, moved);

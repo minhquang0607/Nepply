@@ -297,6 +297,8 @@ public class DesktopIconService : IDisposable, IDesktopCatalog, IDesktopActions
         return UserMessage.FromKey(hide ? "DesktopHideError" : "DesktopRestoreError");
     }
 
+    internal static readonly TimeSpan ShutdownRestoreBudget = TimeSpan.FromMilliseconds(1500);
+
     public bool AreDesktopIconsHidden => _ownsDesktopVisibility;
     internal bool IsDesktopCurrentlyVisible => _desktopVisibility.IsCurrentlyVisible;
 
@@ -321,9 +323,11 @@ public class DesktopIconService : IDisposable, IDesktopCatalog, IDesktopActions
             if (_guardedVisibility is not null)
             {
                 // Every continuation in the coordinator is independent of the WPF Dispatcher.
-                // Stop/cancel pending hides before synchronous final application teardown.
-                // The coordinator logs a failed restore itself.
-                _guardedVisibility.RestoreAsync(stopping: true).GetAwaiter().GetResult();
+                // Bound the synchronous UI-thread wait so a hung Explorer cannot freeze app exit;
+                // the armed out-of-process DesktopGuardian still completes recovery on owner exit.
+                var restore = _guardedVisibility.RestoreAsync(stopping: true);
+                if (!restore.Wait(ShutdownRestoreBudget))
+                    AppLogger.Info("Desktop restore exceeded UI shutdown budget; background guardian retains recovery ownership.");
             }
             else if (_ownsDesktopVisibility) ShowDesktopIcons();
         }

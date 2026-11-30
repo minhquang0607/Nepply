@@ -5,7 +5,7 @@ namespace Nepply.Views;
 
 public partial class SensorDiagnosticsWindow : Window
 {
-    public SensorDiagnosticsWindow(string report) { InitializeComponent(); ReportText.Text = report; }
+    public SensorDiagnosticsWindow(string report) { InitializeComponent(); Modules.Appearance.DialogBackdrop.Attach(this); ReportText.Text = report; }
     internal SensorDiagnosticsWindow(Func<string> report) : this(report())
     {
         void RefreshReport() => ReportText.Text = report();

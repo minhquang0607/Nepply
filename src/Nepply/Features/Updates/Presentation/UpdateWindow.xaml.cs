@@ -20,6 +20,7 @@ internal sealed partial class UpdateWindow : Window
     {
         _service = service ?? new();
         InitializeComponent();
+        Appearance.DialogBackdrop.Attach(this);
         CurrentVersionLabel.Text = LocalizationService.Get("UpdateCurrent") + "  " + UpdateService.CurrentVersion.Split('+')[0];
         Loaded += (_, e) => { Nepply.Helpers.DialogPlacement.FitInitial(this); Check(this, e); };
         // Closing only cancels. A check or download still awaiting owns the service and

@@ -29,6 +29,8 @@ public static class MetallicSurface
     private static readonly DependencyProperty PointerProperty = DependencyProperty.RegisterAttached("Pointer", typeof(MaterialPointerLight), typeof(MetallicSurface));
     private sealed record SurfaceState(Color Accent, Color Base, bool Metallic, bool Neon, bool Motion, double Glow, MaterialLightScope? Scope, bool Ready, bool Frame);
     internal static readonly TimeSpan SweepDuration = TimeSpan.FromSeconds(22 / 1.05);
+    // Keep 60 FPS: lower DesiredFrameRate values drift while paused in WPF Clock and jump on MouseLeave.
+    internal const int SweepFrameRate = 60;
     private static void Changed(DependencyObject sender, DependencyPropertyChangedEventArgs e)
     {
         if (sender is not Border border) return;
@@ -101,7 +103,9 @@ public static class MetallicSurface
         if (GetFrame(border))
         {
             border.BorderThickness = new(NeonPalette ? 1 : .7);
-            border.BorderBrush = new SolidColorBrush(Color.FromArgb(NeonPalette ? (byte)170 : (byte)70, color.R, color.G, color.B));
+            var rim = new SolidColorBrush(Color.FromArgb(NeonPalette ? (byte)170 : (byte)70, color.R, color.G, color.B));
+            rim.Freeze();
+            border.BorderBrush = rim;
         }
         else
         {
@@ -109,7 +113,13 @@ public static class MetallicSurface
             border.ClearValue(Border.BorderThicknessProperty);
             border.ClearValue(Border.BorderBrushProperty);
         }
-        border.Effect = glow <= 0 ? null : new DropShadowEffect { Color = color, ShadowDepth = 0, BlurRadius = NeonPalette ? 18 : 10, Opacity = glow * (NeonPalette ? 1.6 : .35), RenderingBias = RenderingBias.Performance };
+        if (glow <= 0) border.Effect = null;
+        else
+        {
+            var shadow = new DropShadowEffect { Color = color, ShadowDepth = 0, BlurRadius = NeonPalette ? 18 : 10, Opacity = glow * (NeonPalette ? 1.6 : .35), RenderingBias = RenderingBias.Performance };
+            shadow.Freeze();
+            border.Effect = shadow;
+        }
         if (lightScope != null && border.IsLoaded && border.IsVisible)
         {
             border.SetValue(ActiveScopeProperty, lightScope);
@@ -123,7 +133,7 @@ public static class MetallicSurface
             // A (1,1) translation follows the gradient vector by exactly one period,
             // including wide GPU cards. X-only translation was seamless only on squares.
             var animation = new DoubleAnimation(0, 1, SweepDuration) { RepeatBehavior = RepeatBehavior.Forever };
-            Timeline.SetDesiredFrameRate(animation, 60);
+            Timeline.SetDesiredFrameRate(animation, SweepFrameRate);
             var clock = (AnimationClock)animation.CreateClock(true);
             shift.ApplyAnimationClock(TranslateTransform.XProperty, clock);
             shift.ApplyAnimationClock(TranslateTransform.YProperty, clock);

@@ -2,12 +2,13 @@
   <PropertyGroup>
     <OutputType>WinExe</OutputType>
     <TargetFramework>net10.0-windows</TargetFramework>
+    <!-- NativeAOT publish is pinned via KnownILCompilerPack; clear RuntimeFrameworkVersion so `dotnet build` apphost runs on the SDK runtime. -->
+    <RuntimeFrameworkVersion></RuntimeFrameworkVersion>
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
     <RuntimeIdentifier>win-x64</RuntimeIdentifier>
-    <SelfContained>true</SelfContained>
-    <PublishSingleFile>true</PublishSingleFile>
-    <IncludeNativeLibrariesForSelfExtract>true</IncludeNativeLibrariesForSelfExtract>
+    <PublishAot>true</PublishAot>
+    <InvariantGlobalization>true</InvariantGlobalization>
     <!-- Task Manager shows the file description; name the helper's job, not its assembly. -->
     <AssemblyTitle>Nepply Desktop icon guardian</AssemblyTitle>
     <Product>Nepply</Product>

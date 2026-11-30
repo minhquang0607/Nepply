@@ -7,7 +7,8 @@ internal static class UpdateSignatureTests
     // Expected values come from scripts/Get-SignerPolicy.ps1 on the same OS-trusted signed file.
     internal static void Run(string output, string signedFile, string commonName, string organization, string issuerSpkiSha256, Action<string, bool> check)
     {
-        var approved = new SignerRule(commonName, organization, [issuerSpkiSha256]);
+        string? expectedOrg = string.IsNullOrEmpty(organization) || organization == "-" ? null : organization;
+        var approved = new SignerRule(commonName, expectedOrg, [issuerSpkiSha256]);
         bool verified = false;
         try { AuthenticodeVerifier.Verify(signedFile, [approved]); verified = true; }
         catch (CryptographicException) { }

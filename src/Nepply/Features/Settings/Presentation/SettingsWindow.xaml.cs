@@ -55,6 +55,7 @@ public partial class SettingsWindow : Window
         _diagnosticSnapshot = snapshot;
         _settingsEdit = new(settings, persist);
         InitializeComponent();
+        Modules.Appearance.DialogBackdrop.Attach(this);
 #if DEBUG
         DeveloperDiagnostics.Visibility = Visibility.Visible;
 #endif

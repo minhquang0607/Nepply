@@ -5,7 +5,21 @@ param(
     [Parameter(Mandatory)][string]$SignTool
 )
 $ErrorActionPreference='Stop'
-if($TimestampUrl.Scheme -ne 'https') { throw 'Use an HTTPS RFC3161 timestamp endpoint from your signing provider.' }
+# RFC 3161 timestamps are cryptographically signed by an OS-trusted TSA certificate (verified below);
+# major CA endpoints (Certum, DigiCert, Sectigo, Microsoft ACS) officially serve RFC 3161 over HTTP or HTTPS.
+$allowedHttpTsaHosts = @(
+    'time.certum.pl',
+    'timestamp.digicert.com',
+    'timestamp.sectigo.com',
+    'timestamp.acs.microsoft.com',
+    'ts.ssl.com',
+    'timestamp.entrust.net'
+)
+if (-not $TimestampUrl.IsAbsoluteUri -or -not [string]::IsNullOrEmpty($TimestampUrl.UserInfo) -or -not [string]::IsNullOrEmpty($TimestampUrl.Fragment)) {
+    throw 'Invalid RFC3161 timestamp URI.'
+}
+$validTsa = $TimestampUrl.Scheme -ceq 'https' -or ($TimestampUrl.Scheme -ceq 'http' -and $TimestampUrl.IsDefaultPort -and $allowedHttpTsaHosts -ccontains $TimestampUrl.Host.ToLowerInvariant())
+if (-not $validTsa) { throw 'Use an HTTPS RFC3161 timestamp endpoint or an allowlisted CA RFC3161 endpoint.' }
 $artifact=Get-Item -LiteralPath $File
 if($artifact.PSIsContainer -or ($artifact.Attributes -band [IO.FileAttributes]::ReparsePoint)) { throw 'Expected a regular artifact file.' }
 $tool=Get-Item -LiteralPath $SignTool
