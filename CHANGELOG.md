@@ -29,7 +29,11 @@ Bản phát hành thử thứ ba, chưa ký số. Ngày phát hành được ghi
 
 ### Desktop và hiệu năng
 
-- Bỏ theo dõi sự kiện `LastWrite` trong bộ theo dõi Desktop để việc chỉnh sửa nội dung tệp trên Desktop không còn kích hoạt tiến trình quét lại mỗi 2 giây.
+- Biên dịch trình bảo vệ `Nepply.DesktopGuardian.exe` bằng `.NET 10 NativeAOT`, giảm dung lượng helper từ ~73,6 MiB xuống ~1,91 MiB và thu gọn bộ cài `Setup.exe` xuống ~56,5 MiB.
+- Tách nhánh các tiến trình phụ (`--restore-desktop`, `--desktop-host`, `--sensor-host`) trước khi nạp giao diện WPF; tạm dừng bộ đếm theo dõi cạnh khi khóa máy hoặc tắt màn hình và bật chế độ tiết kiệm điện `EcoQoS` khi panel đang ẩn.
+- Nâng cấp nhận diện cửa sổ Desktop 3 tầng tương thích Windows 11 `24H2–26H2` (`Progman -> WorkerW -> SHELLDLL_DefView`), chờ ổn định trạng thái `SHGetSettings` để không bật/tắt kép khi Explorer bận, và giới hạn thời gian chờ lúc thoát ứng dụng ở mức 1,5 giây.
+- Bỏ theo dõi sự kiện `LastWrite` và đối chiếu nhanh dấu vân tay thư mục trước chu kỳ 5 phút để không sinh tiến trình quét lại nền khi Desktop không thay đổi.
+- Bo góc gốc Windows 11 (`DWMWCP_ROUND`) cho các hộp thoại phụ, bổ sung chữ gợi ý ô tìm kiếm Cài đặt và đồng bộ thanh trượt độ rộng cạnh trên.
 - Một icon đơn lẻ vượt kích thước cho phép không còn làm cạn ngân sách ảnh của toàn bộ các icon Desktop đứng sau.
 - Menu chuột phải Shell của mục Desktop hỗ trợ `Shift + chuột phải` để hiện các lệnh mở rộng (như *Copy as path* / *Open in Terminal*) và truyền tọa độ `ptInvoke` cùng cờ Unicode khi thực thi lệnh.
 - Giảm cấp phát bộ nhớ tạm khi phân giải đường dẫn shortcut `.lnk`.

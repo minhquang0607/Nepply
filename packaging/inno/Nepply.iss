@@ -169,10 +169,20 @@ end;
 
 function LocateDesktopView(var View, List: HWND): Boolean;
 var
+  Progman: HWND;
+  ChildWorker: HWND;
   Worker: HWND;
 begin
-  { Same lookup as ExplorerDesktopVisibility.Locate. }
-  View := FindWindowEx(FindWindowByClassName('Progman'), 0, 'SHELLDLL_DefView', 0);
+  { Same three-tier lookup as ExplorerDesktopVisibility.Locate (including Win11 24H2-26H2). }
+  Progman := FindWindowByClassName('Progman');
+  View := FindWindowEx(Progman, 0, 'SHELLDLL_DefView', 0);
+  ChildWorker := 0;
+  while (View = 0) and (Progman <> 0) do
+  begin
+    ChildWorker := FindWindowEx(Progman, ChildWorker, 'WorkerW', 0);
+    if ChildWorker = 0 then Break;
+    View := FindWindowEx(ChildWorker, 0, 'SHELLDLL_DefView', 0);
+  end;
   Worker := 0;
   while View = 0 do
   begin

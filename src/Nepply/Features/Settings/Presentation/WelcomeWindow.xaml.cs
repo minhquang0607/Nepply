@@ -15,6 +15,7 @@ public partial class WelcomeWindow : Window
         _settings = settings;
         IsGuide = guideOnly;
         InitializeComponent();
+        Modules.Appearance.DialogBackdrop.Attach(this);
         if (guideOnly)
         {
             SetupArea.Visibility = Visibility.Collapsed;

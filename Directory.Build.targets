@@ -5,6 +5,9 @@
       <KnownILLinkPack Update="Microsoft.NET.ILLink.Tasks"
         Condition="'%(KnownILLinkPack.TargetFramework)' == 'net10.0'"
         ILLinkPackVersion="$(NepplyILLinkVersion)" />
+      <KnownILCompilerPack Update="Microsoft.DotNet.ILCompiler"
+        Condition="'%(KnownILCompilerPack.TargetFramework)' == 'net10.0'"
+        ILCompilerPackVersion="$(NepplyRuntimeVersion)" />
     </ItemGroup>
   </Target>
   <Target Name="PinNepplyRuntimePacks" BeforeTargets="ProcessFrameworkReferences"

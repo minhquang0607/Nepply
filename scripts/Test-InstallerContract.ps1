@@ -15,6 +15,7 @@ $prepare=Get-PascalRoutine 'function PrepareToInstall(var NeedsRestart: Boolean)
 $fallback=Get-PascalRoutine 'function RecoverDesktopWithoutApp(): Boolean;'
 $native=Get-PascalRoutine 'function RestoreDesktopIconsNatively(): Boolean;'
 $distribution=Get-Content -LiteralPath (Join-Path $repo 'scripts/Build-Distribution.ps1') -Raw
+$signScript=Get-Content -LiteralPath (Join-Path $repo 'scripts/Sign-Artifact.ps1') -Raw
 # Nepply's Setup text lives in Messages\Nepply.<code>.isl, one file per [Languages] entry.
 $messages=@{}
 foreach($file in Get-ChildItem -LiteralPath (Join-Path $repo 'packaging/inno/Messages') -Filter 'Nepply.*.isl') {
@@ -40,6 +41,8 @@ $checks=[ordered]@{
     'Uninstaller signing is opt-in through SignedUninstallerDir'=$source -match '(?ms)^#ifdef SignedUninstallerDir\r?\n(;[^\r\n]*\r?\n)*SignedUninstaller=yes\r?\nSignedUninstallerDir=\{#SignedUninstallerDir\}\r?\n#else\r?\nSignedUninstaller=no\r?\n#endif'
     'Installer does not invoke a signing tool itself'=$source -notmatch '(?m)^\s*SignTool\s*='
     'Distribution passes and verifies the signed uninstaller'=$distribution.Contains('"/DSignedUninstallerDir=$signedUninstaller"') -and $distribution.Contains('SIGNATURE PENDING') -and $distribution.Contains('Assert-UninstallerSignature $usedPath')
+    'Distribution supports two-phase Stage and Package signing without overwriting signed binaries'=$distribution.Contains("[ValidateSet('All','Stage','Package')]") -and $distribution.Contains('$Mode -cne ''Package''') -and $distribution.Contains('stage-ready.json')
+    'Signing script allowlists trusted RFC3161 TSA endpoints and verifies timestamp certificate'=$signScript.Contains('time.certum.pl') -and $signScript.Contains('timestamp.digicert.com') -and $signScript.Contains('$signature.TimeStamperCertificate')
     'Installer OS minimum matches app and MSIX'=$null -ne $minimum -and $minimum -eq [version]$appProject.Project.PropertyGroup.SupportedOSPlatformVersion -and $minimum -eq [version]$packageManifest.Package.Dependencies.TargetDeviceFamily.MinVersion
     'Installer runs per user'=$source.Contains('PrivilegesRequired=lowest')
     'QA uses a separate app identity'=$source.Contains('AppId=Nepply.Internal.InstallerQA')

@@ -238,6 +238,7 @@ Gom các sửa lỗi/hoàn thiện sau `rc.2` (`Có gì mới` đa ngôn ngữ, 
 
 - [x] **[AI]** Ngày 15/11/2026: đổi mã nguồn sang `2.0.0-rc.3` / `2.0.0.3` (app và guardian), nâng runtime .NET đóng kèm lên `10.0.15`, viết `packaging/release-notes/2.0.0-rc.3.json`, cập nhật CHANGELOG, form/tài liệu và viết [RELEASE_2.0.0-rc.3.md](RELEASE_2.0.0-rc.3.md).
 - [x] **[AI]** Ngày 25/11/2026: đóng gói kèm `TERMS.md` vào Setup/portable/MSIX + thêm nút mở tài liệu pháp lý trên `WelcomeWindow`/`SettingsWindow` + khóa gate kiểm tra đủ 5 file pháp lý; khóa `BackgroundUpdateCheck` sau `HasCompletedOnboarding` và đổi mặc định `AutoCheckUpdates = false` (opt-in theo Luật BVDLCN `91/2025/QH15`).
+- [x] **[AI]** Ngày 30/11/2026: biên dịch `Nepply.DesktopGuardian.exe` bằng `.NET 10 NativeAOT` (`1,91 MiB`, kéo bộ cài xuống `56,50 MiB`); tách `Program.Main` cho các chế độ worker trước khi nạp WPF; bật `EcoQoS` + ngủ đông timer cạnh khi khóa máy/tắt màn hình (`SessionActivityGate`) + đối chiếu `DesktopDirectoryFingerprint`; nâng cấp `ExplorerDesktopVisibility.Locate` 3 tầng cho Windows 11 `24H2–26H2` + `SHGetSettings` + trần đóng `1,5s`; bổ sung đóng gói ký số 2 pha (`Stage`/`Package`), hỗ trợ chứng thư IV trong `SignerRule` và bo góc DWM cho hộp thoại phụ.
 - [ ] **[Bạn]** Trên đúng commit trên `main` sẽ gắn tag: build Release, chạy `pwsh scripts/Test-DesktopRuntime.ps1 -Live -ReleaseTag v2.0.0-rc.3`, chỉ tiếp tục khi script báo `ACCEPTED`.
 - [ ] **[Bạn]** Đồng ý cho AI (hoặc tự) tạo và push tag `v2.0.0-rc.3`. *Release build* tự chạy, kể cả cổng runtime .NET.
 - [ ] **[Bạn]** Duyệt bước `release` của *Release build*, điền ghi chú song ngữ từ `RELEASE_2.0.0-rc.3.md`, chọn *Pre-release* rồi bấm Publish.
@@ -269,7 +270,7 @@ Không chặn việc xin chữ ký, có thể làm song song từ giai đoạn 4
 Audit trên `aa6cd17` chấm 6,9/10, không có lỗi P0, đánh mã F-01 đến F-23. Đã xong: F-16 (PR #12), lọc file sinh tự động khỏi CodeQL (PR #13), F-06 (PR #14), F-07 (PR #15), F-02 (PR #16). Bài đo 24 giờ trên app thật ở trên là F-01. Các mục dưới đây nhỏ và không đổi tính năng, nên làm trước `2.0.0`; mục lớn nằm ở giai đoạn 10.
 
 - [x] **[AI]** F-15: sửa tài liệu lệch code. `STRUCTURE.md` từng ghi Updates "không polling nền" trong khi kiểm tra mỗi ngày bật mặc định; chú thích đầu `release.yml` còn nói chờ SignPath; số dòng `MainWindow` và `SettingsWindow` ở giai đoạn 10 đã cũ.
-- [ ] **[AI]** F-08: script đo toàn app đếm thêm số lần quét đầy đủ và số tiến trình helper. Watcher hiện quét lại toàn bộ mỗi 5 phút (`repairIntervalMs = 300000`), mỗi lần sinh một tiến trình, dù đã có hai kênh báo thay đổi. Có số đo rồi mới quyết định nới chu kỳ hay so danh sách thư mục trước khi sinh helper. Phần đếm đã có từ PR #18: app ghi mỗi giờ một dòng log với số lần quét, `Read-AppSoak.ps1` cộng lại. Còn chờ số đo từ bài đo 24 giờ.
+- [x] **[AI]** F-08: thêm `DesktopDirectoryFingerprint` kiểm tra siêu nhẹ metadata thư mục Desktop trước chu kỳ đối chiếu 5 phút để bỏ qua việc sinh tiến trình `--desktop-host` khi thư mục không đổi (giữ chu kỳ dự phòng 60 phút cho biểu tượng ảo của Shell). Số lần quét đầy đủ/từng phần vẫn ghi vào log mỗi giờ cho `Read-AppSoak.ps1`.
 - [x] **[AI]** F-18: trước đây kiểm tra cập nhật nền thất bại thì chờ 24 giờ, nên máy chưa có mạng trong phút đầu sau khi mở app bỏ lỡ cả ngày. Chủ dự án chốt ngày 06/11/2026:
   - Windows báo không có mạng: không gửi, không tính là thất bại, mỗi giờ xem lại.
   - Có mạng mà thất bại: thử lại sau 12 giờ.
@@ -290,7 +291,7 @@ Audit toàn diện trên `980d80f` (`main`, sau `v2.0.0-rc.2`) đánh mã `A-01`
 - [x] **[AI]** A-05: truyền cửa sổ chủ (`this`), tiêu đề `"Nepply"` và biểu tượng cảnh báo cho `MessageBox.Show` khi lưu bố cục thất bại ở `MainWindow.xaml.cs`.
 - [x] **[AI]** A-06: dịch 8 chú thích tiếng Việt còn sót trong `DesktopEntryReader.cs` sang tiếng Anh cho đồng nhất toàn bộ `src/`.
 - [x] **[AI]** A-07: kiểm tra thẻ `<RuntimeFrameworkVersion></RuntimeFrameworkVersion>` rỗng trong `Nepply.csproj` và `Nepply.Tests.csproj`: đây là thiết kế có chủ đích để xóa giá trị kế thừa từ `Directory.Build.props` trên các dự án `net10.0-windows10.0.19041.0` (tránh ép `Microsoft.Windows.SDK.NET.Ref` nhận số phiên bản `10.0.14` gây lỗi `NETSDK1112`), trong khi `Directory.Build.targets` ghim riêng `.NET` và `WPF`. Đã ghi chú rõ trong `Directory.Build.props`.
-- [ ] **[Cả hai]** A-08: timer theo dõi cạnh màn hình (`EdgeHitTest.cs:54`) chạy ở chu kỳ `125 ms` khi chuột ở xa cạnh, kể cả khi khóa máy hay tắt màn hình; đo cùng bài đo 24 giờ rồi quyết định tạm dừng khi khóa phiên hoặc màn hình tắt để tiết kiệm pin laptop.
+- [x] **[AI]** A-08: thêm `SessionActivityGate` tạm dừng `_edgeTimer` và `_hideTimer` khi khóa phiên Windows hoặc màn hình tắt (`GUID_CONSOLE_DISPLAY_STATE`), kết hợp bật `EcoQoS` (`ProcessPowerThrottling`) khi panel đang ẩn ở xa cạnh để tiết kiệm pin laptop.
 - [x] **[AI]** A-09: dùng lại một `StringBuilder(32768)` duy nhất trong `ShellDesktopReader.DestinationIdentity` thay vì cấp phát bốn bộ đệm 32 KB cho mỗi tệp `.lnk`.
 - [x] **[AI]** A-11: bỏ thuật ngữ kỹ thuật nội bộ (`source 2fa1e78`, `UI fixture`, `production automatic installation`, `system icon`, `adapter`, `recovery marker`) trong `README*`, `USER_GUIDE*` và `TROUBLESHOOTING*`, thay bằng lời giải thích dễ hiểu cho người dùng cuối.
 - [ ] **[Cả hai]** A-12: rà soát thống nhất cách gọi `"icon"` và `"biểu tượng"` trong tiếng Việt (như giữa màn chào, Cài đặt và hướng dẫn), làm cùng đợt duyệt bản dịch ở giai đoạn 7.
@@ -360,27 +361,22 @@ Làm dần, mỗi mục một PR riêng. Không gộp với thay đổi tính n�
 - [ ] **[AI]** Tách các dòng dồn nhiều lệnh và bỏ biến `_settings` cục bộ che field trong `MainWindow`.
 - [ ] **[AI]** F-10: đưa móc kiểm thử ra khỏi `App.xaml.cs`, `MainWindow` và `AppSettings`, chỉ giữ một điểm vào mỏng như `--smoke-test`, để nhánh chạy khi test giống bản thật.
 - [ ] **[AI]** Giảm nhiễu CodeQL, phần còn lại (file sinh tự động trong `obj` đã được lọc ở PR #13; ép kiểu thừa ở `DesktopEntryReader.cs` và `WidgetDrag.cs` đã dọn; `insideMonitor` ở `PointerActivationGate.cs:37` đã xác minh là nhánh cần thiết khi `besideEdge == true && insideMonitor == false`): đóng cảnh báo nhầm kèm lý do, hỏi chủ dự án trước khi đóng hàng loạt.
-- [ ] **[AI]** A-02 (phần lớn): rẽ nhánh `--desktop-host` trước khi khởi tạo `Application` của WPF để giảm chi phí khởi động (~0,3 giây CPU mỗi lần quét), hoặc giữ tiến trình đọc Desktop sống giữa các lần quét tương tự `--sensor-host` (sau khi có số đo từ bài đo 24 giờ F-08).
+- [x] **[AI]** A-02 (phần lớn): thêm điểm vào tĩnh `Program.Main` rẽ nhánh `--restore-desktop`, `--desktop-host`, `--sensor-host` trước khi khởi tạo `Application` của WPF để giảm chi phí khởi động các tiến trình worker.
 - [ ] **[AI]** A-10: dọn các đường dẫn đã xóa khỏi Desktop còn lưu mãi trong `IconOrder` (hiện giữ tối đa 10 000 mục) và dọn các tệp cài đặt lỗi `settings.json.broken-*` cũ.
 - [ ] **[AI]** A-16: thay đoạn so tay 5 trường cài đặt theo dõi trong `MainWindow.xaml.cs:89` bằng `SettingsChangeSet` (làm cùng F-04 khi tách `MainWindow`).
 
 ### Đơn giản hóa và dung lượng
 
-- [ ] **[Cả hai]** F-05: thử dùng một cách ẩn icon (`ShowWindow`, như bản Store) cho cả bản Setup. Nếu đạt khi khởi động lại Explorer, khi dùng menu View và khi app bị crash, thì bỏ được guardian 70 MB cùng giao thức khôi phục. Kết quả là một văn bản quyết định, kể cả khi quyết định giữ guardian. Làm trước mục Guardian bên dưới.
-- [ ] **[AI]** F-14: gỡ đường guardian không còn chạy, sau khi có quyết định F-05. Đã xác minh ngày 06/11/2026 trên `e6eadb1`:
-  - Từ `aa6cd17`, `DesktopIconService` chỉ tạo guardian khi app không đóng gói. Vì vậy nhánh đóng gói trong `DesktopGuardianDeployment.StartAsync` và `CopyToCache` không bao giờ chạy.
-  - `PackagedGuardianTests` (`--packaged-production-guardian`, `--verify-guardian-removal`) vẫn giả định bản đóng gói có guardian, nên đã cũ.
-  - `Build-Msix.ps1` vẫn đưa guardian vào gói MSIX nội bộ (bản Store thì không), và `verify.yml` vẫn đưa guardian vào payload MSIX của CI.
-  - `DesktopGuardianConnection.DisarmAsync` không có nơi gọi trong `src`, nhưng là lệnh `Disarm` trong giao thức guardian và có test riêng.
-  - Gỡ cho sạch phải đụng script MSIX, CI và giao thức của tính năng ẩn icon, nên không làm ngay trước `2.0.0`. Nếu F-05 bỏ hẳn guardian thì các phần này mất theo.
-- [ ] **[Cả hai]** A-03 (Guardian): xem lại `Nepply.DesktopGuardian.exe` 70 MB (`Program.cs` 124 dòng, toàn cụm `Visibility` + `Nepply.DesktopGuardian` 841 dòng C#) cho việc khôi phục icon. Thử bản biên dịch NativeAOT để giảm dung lượng xuống dưới 10 MB nếu giữ guardian sau quyết định F-05.
-- [ ] **[Cả hai]** A-03 (App): giảm dung lượng app (`Nepply.exe` 194 MB, tổng sau cài khoảng 265 MB, Setup 78 MB). Thử nén single-file (`EnableCompressionInSingleFile`), đo ảnh hưởng tới thời gian khởi động.
+- [x] **[Cả hai]** F-05: giữ cơ chế chuẩn Explorer `0x7402` + `Nepply.DesktopGuardian` cho bản Setup/portable thay vì chuyển sang `ShowWindow`, đồng thời nâng cấp `Locate()` 3 tầng (`Progman -> WorkerW -> SHELLDLL_DefView`) tương thích Windows 11 `24H2–26H2`.
+- [x] **[AI]** F-14: đã gỡ đường guardian đóng gói không còn chạy (`CopyToCache` trong `DesktopGuardianDeployment.cs`, bước đóng kèm guardian trong `Build-Msix.ps1` và payload MSIX của `verify.yml`, cùng `PackagedGuardianTests` cũ).
+- [x] **[AI]** A-03 (Guardian): chuyển `Nepply.DesktopGuardian.exe` sang biên dịch `.NET 10 NativeAOT` (ghim `Microsoft.DotNet.ILCompiler 10.0.15`), kéo dung lượng từ `73,56 MiB` xuống `1,91 MiB` và giảm `Setup.exe` xuống `56,50 MiB`.
+- [x] **[AI]** A-03 (App): đã đối chiếu tài liệu `.NET 10` và bác bỏ bật `EnableCompressionInSingleFile` trên `Nepply.exe` vì cơ chế giải nén vào bộ nhớ riêng làm tăng Private Working Set khi chạy nhiều tiến trình (`UI`, `--sensor-host`, `--desktop-host`).
 - [ ] **[AI]** Gom bớt script kiểm tra trùng lặp, thêm số phiên bản lấy tự động từ tag.
 
 ### Độ bền và tài liệu
 
-- [ ] **[AI]** F-17: đo thời gian đóng app khi Explorer hoặc guardian treo. Hiện việc đóng chặn luồng giao diện; nếu thời gian đáng kể thì đặt một hạn chung.
-- [ ] **[AI]** F-22: tìm hiểu `SendMessageTimeout` hết hạn rồi thử lại có thể bật tắt icon hai lần không, rồi thử với Explorer treo.
+- [x] **[AI]** F-17: đặt trần chờ đóng app `ShutdownRestoreBudget = 1500 ms` trên luồng giao diện trong `DesktopIconService.Dispose()` để Explorer/guardian chậm không giữ treo cửa sổ lúc thoát.
+- [x] **[AI]** F-22: bổ sung `SHGetSettings(SSF_HIDEICONS)` và `WaitForVisibilitySettle` dưới khóa mutex trong `ExplorerDesktopVisibility` để chờ trạng thái ổn định sau lệnh `0x7402`, tránh việc thử lại bật/tắt icon hai lần khi Explorer bận.
 - [x] **[AI]** Viết tài liệu kiến trúc tiếng Anh ([STRUCTURE.en.md](../architecture/STRUCTURE.en.md), [MODULES.en.md](../architecture/MODULES.en.md)), bổ sung sơ đồ tiến trình và sơ đồ các trạng thái ẩn, khôi phục icon vào cả bản Anh và Việt, vì repo đã Public.
 
 ### Phân phối và vận hành

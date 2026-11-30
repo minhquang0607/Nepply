@@ -262,5 +262,47 @@ internal static class CoreLogicTests
             check("Modified file updates directory fingerprint", afterWrite != null && afterWrite != afterAttr);
         }
         finally { if (Directory.Exists(fpDir)) Directory.Delete(fpDir, true); }
+
+        // ExplorerDesktopVisibility delayed toggle settle & SHGetSettings read.
+        int settlePolls = 0;
+        check("Desktop visibility settle catches delayed Explorer toggle without double toggle",
+            ExplorerDesktopVisibility.WaitForVisibilitySettle(() => ++settlePolls >= 3, true, maxSteps: 5, stepDelayMs: 1, sleep: _ => { })
+            && settlePolls == 3);
+        check("Desktop visibility settle fails closed when Explorer never flips",
+            !ExplorerDesktopVisibility.WaitForVisibilitySettle(() => false, true, maxSteps: 3, stepDelayMs: 1, sleep: _ => { }));
+        _ = ExplorerDesktopVisibility.ReadShellIconsVisible();
+        check("SHGetSettings SSF_HIDEICONS reads without throwing", true);
+
+        // DesktopIconService bounded UI shutdown (F-17: hung guardian cannot block Dispose indefinitely).
+        string leasePath = Path.Combine(Path.GetTempPath(), "nepply-shutdown-cap-" + Guid.NewGuid().ToString("N"), "Nepply", "desktop-visibility.lease");
+        try
+        {
+            var stalledTcs = new TaskCompletionSource<IDesktopGuardianSession>(TaskCreationOptions.RunContinuationsAsynchronously);
+            var lease = new DesktopVisibilityLease(new ToggleOnlyVisibility(), leasePath);
+            var guarded = new GuardedDesktopVisibility(new ToggleOnlyVisibility(), lease, async token =>
+            {
+                await Task.Delay(TimeSpan.FromSeconds(15), CancellationToken.None);
+                return await stalledTcs.Task;
+            }, (_, _) => { });
+            using var service = new DesktopIconService(guarded, lease, _ => Task.FromResult(new List<DesktopIcon>()));
+            var hidePending = service.SetDesktopIconsHiddenAsync(true);
+            Thread.Sleep(50);
+            var sw = System.Diagnostics.Stopwatch.StartNew();
+            service.Dispose();
+            sw.Stop();
+            check($"DesktopIconService Dispose bounds stalled restore wait ({sw.ElapsedMilliseconds} ms)", sw.ElapsedMilliseconds < 4000);
+        }
+        finally
+        {
+            string? dir = Path.GetDirectoryName(Path.GetDirectoryName(leasePath));
+            if (dir != null && Directory.Exists(dir)) Directory.Delete(dir, true);
+        }
+    }
+
+    private sealed class ToggleOnlyVisibility : IDesktopVisibility
+    {
+        public bool Visible { get; set; } = true;
+        public bool? IsVisible() => Visible;
+        public bool SetVisible(bool visible) { Visible = visible; return true; }
     }
 }

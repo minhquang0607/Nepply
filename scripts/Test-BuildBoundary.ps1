@@ -34,3 +34,15 @@ if ($net10.Count -ne 1 -or !$locked -or $net10[0].ILLinkPackVersion -ne $locked)
     throw 'ILLink build-tool pin and packages.lock.json must agree.'
 }
 Write-Output "PASS: ILLink build-tool pin matches locked dependency $locked."
+
+$guardianFile = Join-Path $projectRoot 'src/Nepply.DesktopGuardian/Nepply.DesktopGuardian.csproj'
+$ilcRaw = & dotnet msbuild $guardianFile -nologo -target:PinNepplyILLinkPack -getItem:KnownILCompilerPack
+if ($LASTEXITCODE -ne 0) { throw 'Could not evaluate the ILCompiler build-tool pin.' }
+$ilcPacks = ($ilcRaw -join "`n" | ConvertFrom-Json).Items.KnownILCompilerPack
+$ilcNet10 = @($ilcPacks | Where-Object { $_.TargetFramework -eq 'net10.0' })
+$guardianLock = Get-Content -LiteralPath (Join-Path (Split-Path $guardianFile -Parent) 'packages.lock.json') -Raw | ConvertFrom-Json
+$lockedIlc = $guardianLock.dependencies.'net10.0-windows7.0'.'Microsoft.DotNet.ILCompiler'.resolved
+if ($ilcNet10.Count -ne 1 -or !$lockedIlc -or $ilcNet10[0].ILCompilerPackVersion -ne $lockedIlc) {
+    throw 'ILCompiler NativeAOT pin and Guardian packages.lock.json must agree.'
+}
+Write-Output "PASS: ILCompiler NativeAOT pin matches locked dependency $lockedIlc."

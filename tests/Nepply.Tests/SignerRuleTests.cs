@@ -42,6 +42,16 @@ internal static class SignerRuleTests
         using var missing = Leaf("CN=Nepply Publisher", ca);
         check("Signer rule refuses leaf without organization", !rule.Matches(missing, ca));
 
+        var individualRule = new SignerRule("Nepply Publisher", null, [pin]);
+        check("Individual signer rule with null organization is well-formed", individualRule.IsWellFormed);
+        check("Individual signer rule accepts leaf without organization", individualRule.Matches(missing, ca));
+        check("Individual signer rule refuses leaf that carries an organization", !individualRule.Matches(leaf, ca));
+        using var duplicateOrg = Leaf("CN=Nepply Publisher, O=One, O=Two", ca);
+        check("Individual signer rule refuses leaf with repeated organization", !individualRule.Matches(duplicateOrg, ca));
+        check("Signer rule malformed with empty or whitespace organization",
+            !new SignerRule("Nepply Publisher", "", [pin]).IsWellFormed
+            && !new SignerRule("Nepply Publisher", "   ", [pin]).IsWellFormed);
+
         check("Signer rule malformed without issuer pin", !new SignerRule("Nepply Publisher", "Nepply Publisher", []).IsWellFormed);
         check("Signer rule malformed with short pin", !new SignerRule("Nepply Publisher", "Nepply Publisher", ["ABCD"]).IsWellFormed);
         check("Signer rule malformed with non-hex pin", !new SignerRule("Nepply Publisher", "Nepply Publisher", [new string('G', 64)]).IsWellFormed);

@@ -44,7 +44,14 @@ public static class NepplyDesktopRuntimeNative
 
     private static void Locate(out IntPtr view, out IntPtr list)
     {
-        view = FindWindowEx(FindWindow("Progman", null), IntPtr.Zero, "SHELLDLL_DefView", null);
+        IntPtr progman = FindWindow("Progman", null);
+        view = FindWindowEx(progman, IntPtr.Zero, "SHELLDLL_DefView", null);
+        for (IntPtr childWorker = IntPtr.Zero; view == IntPtr.Zero && progman != IntPtr.Zero;)
+        {
+            childWorker = FindWindowEx(progman, childWorker, "WorkerW", null);
+            if (childWorker == IntPtr.Zero) break;
+            view = FindWindowEx(childWorker, IntPtr.Zero, "SHELLDLL_DefView", null);
+        }
         for (IntPtr worker = IntPtr.Zero; view == IntPtr.Zero;)
         {
             worker = FindWindowEx(IntPtr.Zero, worker, "WorkerW", null);

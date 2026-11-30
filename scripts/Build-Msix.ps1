@@ -44,8 +44,7 @@ try {
     # MSIX already compresses the payload: no need to self-extract DLLs to temp like the portable single file.
     & dotnet publish src/Nepply/Nepply.csproj -c Release --no-restore -p:PublishSingleFile=false -p:IncludeNativeLibrariesForSelfExtract=false -p:DebugType=None -p:DebugSymbols=false -o $app
     if ($LASTEXITCODE -ne 0) { throw 'MSIX publish failed.' }
-    # The Store edition cannot hide Desktop icons, so it has nothing to guard.
-    if (-not $Store) { & (Join-Path $PSScriptRoot 'Publish-DesktopGuardian.ps1') -OutputDirectory (Join-Path $app 'guardian') }
+    # Packaged editions (both Store and Internal QA) use WindowDesktopVisibility and never run the external guardian.
     & (Join-Path $PSScriptRoot 'Verify-RuntimePayload.ps1') -Directory $app
     & (Join-Path $PSScriptRoot 'Collect-ThirdPartyNotices.ps1') -Destination ([IO.Path]::GetRelativePath($repo,(Join-Path $app 'licenses')))
     if (-not $Store) { Copy-Item -LiteralPath 'src/Nepply/Resources/RELEASE_NOTICE.txt' -Destination $app }

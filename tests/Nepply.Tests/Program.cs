@@ -86,8 +86,6 @@ internal static class Program
             return _failures == 0 ? 0 : 1;
         }
         AppSettings.UseTestSettingsStore(Path.Combine(output, "test-settings.json"));
-        if (args.Contains("--packaged-production-guardian")) return PackagedGuardianTests.Run(output, args.Contains("--wait-removal"));
-        if (args.Contains("--verify-guardian-removal")) return PackagedGuardianTests.VerifyAfterRemoval(output);
         if (args.Contains("--production-guardian-crash-owner"))
             return ProductionGuardianCrashTests.Owner(output, Path.GetFullPath(args[^1]));
         if (args.Contains("--production-guardian-crash"))
