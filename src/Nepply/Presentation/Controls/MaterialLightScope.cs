@@ -36,7 +36,7 @@ internal sealed class MaterialLightScope(FrameworkElement owner) : IDisposable
             if (Clock == null)
             {
                 var sweep = new DoubleAnimation(0, Period, MetallicSurface.SweepDuration) { RepeatBehavior = RepeatBehavior.Forever };
-                Timeline.SetDesiredFrameRate(sweep, 60);
+                Timeline.SetDesiredFrameRate(sweep, MetallicSurface.SweepFrameRate);
                 Clock = (AnimationClock)sweep.CreateClock(true);
                 _sharedShift.ApplyAnimationClock(TranslateTransform.XProperty, Clock);
                 _sharedShift.ApplyAnimationClock(TranslateTransform.YProperty, Clock);
@@ -58,11 +58,12 @@ internal sealed class MaterialLightScope(FrameworkElement owner) : IDisposable
     }
     private void UpdatePositions(object? sender, EventArgs e)
     {
+        if (!owner.IsVisible) return;
         foreach (var (card, entry) in _cards) Position(card, entry.Brush);
     }
     private void Position(Border card, LinearGradientBrush brush)
     {
-        if (!owner.IsAncestorOf(card)) return;
+        if (!card.IsVisible || !owner.IsAncestorOf(card)) return;
         var origin = card.TranslatePoint(new Point(), owner);
         var start = new Point(-origin.X, -origin.Y);
         if (brush.StartPoint != start) brush.StartPoint = start;

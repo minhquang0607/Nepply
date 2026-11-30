@@ -203,5 +203,64 @@ internal static class CoreLogicTests
         check("Stable pointer outside permits hide",
             AutoHidePolicy.Decide(false, false, false, false) == AutoHideAction.Hide);
         check("Installed RAM at least OS usable", SystemMetrics.ReadInstalledMemory() >= memory.Total);
+
+        // Static Program.Main helper dispatch (must reject malformed worker args without booting WPF).
+        check("Helper mode returns null for normal UI arguments", Nepply.Program.TryRunHelperMode([]) == null && Nepply.Program.TryRunHelperMode(["--show"]) == null);
+        check("Malformed helper mode exits with code 2",
+            Nepply.Program.TryRunHelperMode(["--desktop-host", "pipe"]) == 2
+            && Nepply.Program.TryRunHelperMode(["--sensor-host", "pipe", "not-a-pid"]) == 2
+            && Nepply.Program.TryRunHelperMode(["--sensor-host", "pipe", "0"]) == 2
+            && Nepply.Program.TryRunHelperMode(["--restore-desktop", "extra"]) == 2);
+
+        // Session lock & display sleep hibernation gate + POWERBROADCAST_SETTING parser.
+        var activity = new Nepply.Helpers.SessionActivityGate();
+        check("Session activity starts active", !activity.IsSuspended);
+        check("Session lock suspends polling", activity.UpdateSessionLock(true) && activity.IsSuspended);
+        check("Display off while locked stays suspended without duplicate transition", !activity.UpdateDisplayState(0) && activity.IsSuspended);
+        check("Session unlock while display remains off stays suspended", !activity.UpdateSessionLock(false) && activity.IsSuspended);
+        check("Display dim wakes polling once unlocked", activity.UpdateDisplayState(2) && !activity.IsSuspended);
+        check("Display off alone suspends and on resumes", activity.UpdateDisplayState(0) && activity.IsSuspended && activity.UpdateDisplayState(1) && !activity.IsSuspended);
+        IntPtr broadcast = System.Runtime.InteropServices.Marshal.AllocHGlobal(24);
+        try
+        {
+            byte[] guid = Nepply.Helpers.SessionActivityGate.GuidConsoleDisplayState.ToByteArray();
+            System.Runtime.InteropServices.Marshal.Copy(guid, 0, broadcast, 16);
+            System.Runtime.InteropServices.Marshal.WriteInt32(broadcast, 16, 4);
+            System.Runtime.InteropServices.Marshal.WriteInt32(broadcast, 20, 0);
+            check("Console display off broadcast parses", Nepply.Helpers.SessionActivityGate.TryParseConsoleDisplayState(broadcast, out uint parsedOff) && parsedOff == 0);
+            System.Runtime.InteropServices.Marshal.WriteInt32(broadcast, 20, 1);
+            check("Console display on broadcast parses", Nepply.Helpers.SessionActivityGate.TryParseConsoleDisplayState(broadcast, out uint parsedOn) && parsedOn == 1);
+            System.Runtime.InteropServices.Marshal.WriteInt32(broadcast, 16, 2);
+            check("Short power broadcast payload rejected", !Nepply.Helpers.SessionActivityGate.TryParseConsoleDisplayState(broadcast, out _));
+            System.Runtime.InteropServices.Marshal.Copy(Guid.NewGuid().ToByteArray(), 0, broadcast, 16);
+            System.Runtime.InteropServices.Marshal.WriteInt32(broadcast, 16, 4);
+            check("Unrelated power broadcast GUID ignored", !Nepply.Helpers.SessionActivityGate.TryParseConsoleDisplayState(broadcast, out _));
+        }
+        finally { System.Runtime.InteropServices.Marshal.FreeHGlobal(broadcast); }
+
+        // Windows EcoQoS toggle and clean restore.
+        check("EcoQoS toggles and restores cleanly", Nepply.Helpers.ProcessEfficiency.SetEcoQoS(true) && Nepply.Helpers.ProcessEfficiency.SetEcoQoS(false));
+
+        // Desktop directory fingerprint change detection.
+        string fpDir = Path.Combine(Path.GetTempPath(), "nepply-fp-" + Guid.NewGuid().ToString("N"));
+        try
+        {
+            check("Missing directory fingerprint returns null", DesktopDirectoryFingerprint.Compute(fpDir) == null);
+            Directory.CreateDirectory(fpDir);
+            string? emptyDigest = DesktopDirectoryFingerprint.Compute(fpDir);
+            check("Empty directory produces stable fingerprint", !string.IsNullOrEmpty(emptyDigest) && emptyDigest == DesktopDirectoryFingerprint.Compute(fpDir));
+            string fpFile = Path.Combine(fpDir, "item.txt");
+            File.WriteAllText(fpFile, "a");
+            string? afterAdd = DesktopDirectoryFingerprint.Compute(fpDir);
+            check("Added file changes directory fingerprint", afterAdd != null && afterAdd != emptyDigest);
+            File.SetAttributes(fpFile, FileAttributes.Hidden);
+            string? afterAttr = DesktopDirectoryFingerprint.Compute(fpDir);
+            check("Attribute change updates directory fingerprint", afterAttr != null && afterAttr != afterAdd);
+            File.SetAttributes(fpFile, FileAttributes.Normal);
+            File.WriteAllText(fpFile, "longer-content");
+            string? afterWrite = DesktopDirectoryFingerprint.Compute(fpDir);
+            check("Modified file updates directory fingerprint", afterWrite != null && afterWrite != afterAttr);
+        }
+        finally { if (Directory.Exists(fpDir)) Directory.Delete(fpDir, true); }
     }
 }

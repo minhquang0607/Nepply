@@ -1094,6 +1094,15 @@ internal static class Program
         var searchBox = (System.Windows.Controls.TextBox)settingsWindow.FindName("SearchSettings");
         Pump(30);
         Check("Settings search starts collapsed to an icon", searchBox.Visibility == Visibility.Collapsed);
+        searchBox.ApplyTemplate();
+        Check("Settings search exposes placeholder text when empty",
+            searchBox.Template?.FindName("SearchSettingsPlaceholder", searchBox) is System.Windows.Controls.TextBlock placeholder
+            && !string.IsNullOrWhiteSpace(placeholder.Text));
+        var topWidthSlider = (System.Windows.Controls.Slider)settingsWindow.FindName("TopWidthSlider");
+        var topWidthValue = (System.Windows.Controls.TextBlock)settingsWindow.FindName("TopWidthValue");
+        Check("Top width slider matches panel slider polish",
+            topWidthSlider.IsMoveToPointEnabled && topWidthSlider.TickFrequency == 1
+            && Equals(topWidthValue.Foreground, Application.Current.FindResource("AccentBrush")));
         var searchResults = (System.Windows.Controls.ListBox)settingsWindow.FindName("SearchResults");
         var searchDraft = (System.Windows.Controls.Slider)settingsWindow.FindName("OpacitySlider");
         searchDraft.Value = 91;

@@ -93,8 +93,6 @@ public static class DesktopScanProcess
                     AppLogger.Error(ex, "Decode Desktop thumbnail");
                 }
             }
-            if (item.SourcePaths is { } paths && (paths.Length > 10000 || paths.Any(string.IsNullOrWhiteSpace)))
-                throw new InvalidDataException("Invalid grouped Desktop paths.");
             if (item.GroupIdentity is { Length: > 256 }) throw new InvalidDataException("Desktop grouping identity exceeds limit.");
             icons.Add(new DesktopIcon { Name = item.Name, Path = item.Path, IsSystemIcon = item.IsSystemIcon, Icon = icon, SourcePaths = item.SourcePaths ?? [item.Path], GroupIdentity = item.GroupIdentity });
         }

@@ -5,6 +5,7 @@ public sealed class DesktopWatcherService : IDisposable
 {
     private sealed record Subscription(FileSystemWatcher Watcher, DateTime CreatedUtc);
     private readonly Dictionary<string, Subscription> _watchers = new(StringComparer.OrdinalIgnoreCase);
+    private readonly Dictionary<string, string?> _fingerprints = new(StringComparer.OrdinalIgnoreCase);
     private readonly HashSet<FileSystemWatcher> _failed = [];
     private readonly object _gate = new();
     private readonly Timer _timer;
@@ -15,14 +16,18 @@ public sealed class DesktopWatcherService : IDisposable
     private readonly Modules.Desktop.DesktopChangeBatch _changes = new();
     private readonly int _recheckIntervalMs;
     private readonly int _repairIntervalMs;
+    private readonly int _fullRepairIntervalMs;
     private readonly Func<long> _clock;
     private readonly Func<string, DateTime?> _probe;
+    private readonly Func<string, string?> _fingerprint;
     private readonly Func<string, FileSystemWatcher> _createWatcher;
     private Task _worker = Task.CompletedTask;
     private Task? _cleanup;
     private bool _reconciling, _reconcileAgain;
     private int _watchedCount;
     private long _lastRefresh;
+    private long _lastFullRefresh;
+    private bool _hasIncrementalSinceFull;
     private bool _initialized;
     private bool _disposed;
     public DesktopWatcherService(DesktopIconService icons) : this(icons.ScanDesktopIcons, () =>
@@ -32,14 +37,18 @@ public sealed class DesktopWatcherService : IDisposable
 
     internal DesktopWatcherService(Action scan, Func<IEnumerable<string>> paths, int recheckIntervalMs = 30000,
         int repairIntervalMs = 300000, Func<long>? clock = null,
-        Func<string, DateTime?>? probe = null, Func<string, FileSystemWatcher>? createWatcher = null, Action<string[]?>? scanChanges = null)
+        Func<string, DateTime?>? probe = null, Func<string, FileSystemWatcher>? createWatcher = null, Action<string[]?>? scanChanges = null,
+        int fullRepairIntervalMs = 3600000, Func<string, string?>? fingerprint = null)
     {
         _recheckIntervalMs = Math.Max(100, recheckIntervalMs);
         _repairIntervalMs = Math.Max(_recheckIntervalMs, repairIntervalMs);
+        _fullRepairIntervalMs = Math.Max(_repairIntervalMs, fullRepairIntervalMs);
         _clock = clock ?? (() => Environment.TickCount64);
         _lastRefresh = _clock();
+        _lastFullRefresh = _lastRefresh;
         _scan = scanChanges ?? (_ => scan()); _paths = paths;
         _probe = probe ?? (path => Directory.Exists(path) ? Directory.GetCreationTimeUtc(path) : null);
+        _fingerprint = fingerprint ?? DesktopDirectoryFingerprint.Compute;
         _createWatcher = createWatcher ?? (path => new FileSystemWatcher(path)
         {
             NotifyFilter = NotifyFilters.FileName | NotifyFilters.DirectoryName | NotifyFilters.Attributes,
@@ -62,7 +71,13 @@ public sealed class DesktopWatcherService : IDisposable
             if (remaining > 0) { _timer.Change(remaining.Value, Timeout.Infinite); return; }
             _debounce.Reset();
             var paths = _changes.Take();
-            if (paths == null) _lastRefresh = _clock();
+            if (paths == null)
+            {
+                _lastRefresh = _clock();
+                _lastFullRefresh = _lastRefresh;
+                _hasIncrementalSinceFull = false;
+            }
+            else _hasIncrementalSinceFull = true;
             try { _scan(paths); } catch (Exception ex) { AppLogger.Error(ex, "Request Desktop refresh"); }
         }
     }
@@ -143,13 +158,46 @@ public sealed class DesktopWatcherService : IDisposable
                         AppLogger.Error(ex, "Start Desktop folder watcher");
                     }
                 }
-                // Healthy subscriptions need no content scan. Keep a slower repair
-                // backstop for lost notifications; recent event scans reset its age.
+                // Healthy subscriptions skip spawning a Desktop helper when directory metadata is unchanged.
+                // Check metadata fingerprints every repair interval and keep a slower full backstop for virtual Shell items.
+                long now = _clock();
+                bool repairDue;
+                bool fullBackstopDue;
+                bool incrementalPending;
                 lock (_gate)
                 {
                     if (_disposed) return;
                     Volatile.Write(ref _watchedCount, _watchers.Count);
-                    if (changed || _clock() - _lastRefresh >= _repairIntervalMs) { _changes.Full(); Schedule(); }
+                    repairDue = now - _lastRefresh >= _repairIntervalMs;
+                    fullBackstopDue = now - _lastFullRefresh >= _fullRepairIntervalMs;
+                    incrementalPending = _hasIncrementalSinceFull;
+                }
+                bool fingerprintChanged = false;
+                if (changed || repairDue)
+                {
+                    var latest = new Dictionary<string, string?>(StringComparer.OrdinalIgnoreCase);
+                    foreach (var path in paths)
+                    {
+                        if (Volatile.Read(ref _disposed)) return;
+                        latest[path] = available[path] != null ? _fingerprint(path) : null;
+                    }
+                    fingerprintChanged = latest.Count != _fingerprints.Count
+                        || latest.Any(kvp => !_fingerprints.TryGetValue(kvp.Key, out var prior) || !string.Equals(prior, kvp.Value, StringComparison.Ordinal));
+                    _fingerprints.Clear();
+                    foreach (var kvp in latest) _fingerprints[kvp.Key] = kvp.Value;
+                }
+                lock (_gate)
+                {
+                    if (_disposed) return;
+                    if (changed || (repairDue && (fingerprintChanged || incrementalPending || fullBackstopDue)))
+                    {
+                        _changes.Full();
+                        Schedule();
+                    }
+                    else if (repairDue)
+                    {
+                        _lastRefresh = now;
+                    }
                 }
             }
             catch (Exception ex)
