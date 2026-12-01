@@ -11,50 +11,43 @@ namespace Nepply.Services.Telemetry;
 /// </summary>
 public sealed class UserModeHardwareProvider : IHardwareProvider
 {
-    private readonly PdhTelemetry _pdh = new(includeGpuEngines: true);
-    private readonly AmdTelemetry _amd = new();
-    private readonly NvidiaTelemetry _nvidia = new();
-    private readonly string _cpuName;
-    private readonly float? _cpuBaseClockMHz;
-    private bool _primed;
+    private static readonly (string Name, float? BaseMHz) CpuIdentity = ReadCpuRegistryIdentity();
+    private PdhTelemetry? _pdh;
+    private AmdTelemetry? _amd;
+    private NvidiaTelemetry? _nvidia;
 
     public string Name => "Windows User-Mode (DXCore + PDH + ADL/NVML)";
 
-    public UserModeHardwareProvider()
-    {
-        (_cpuName, _cpuBaseClockMHz) = ReadCpuRegistryIdentity();
-    }
-
     public HardwareReading Read(AppSettings settings)
     {
-        if (!_primed)
+        if (_pdh == null)
         {
+            _pdh = new(includeGpuEngines: true);
             _pdh.EnsureInitialized();
             Thread.Sleep(60);
-            _primed = true;
         }
 
         var (_, cpuPerfPercent, gpuLoadsByLuid) = _pdh.Sample();
         var dxAdapters = GpuAdapterCatalog.ReadDetailed();
         bool hasAmd = dxAdapters.Any(a => a.VendorId == GpuAdapterCatalog.VendorAmd)
-            || _cpuName.Contains("AMD", StringComparison.OrdinalIgnoreCase);
+            || CpuIdentity.Name.Contains("AMD", StringComparison.OrdinalIgnoreCase);
         bool hasNvidia = dxAdapters.Any(a => a.VendorId == GpuAdapterCatalog.VendorNvidia);
 
-        var amdSamples = hasAmd ? _amd.ReadActiveSamples() : [];
-        var nvidiaSamples = hasNvidia ? _nvidia.ReadAll() : [];
+        var amdSamples = hasAmd ? (_amd ??= new()).ReadActiveSamples() : [];
+        var nvidiaSamples = hasNvidia ? (_nvidia ??= new()).ReadAll() : [];
 
-        var amdCpu = _cpuName.Contains("AMD", StringComparison.OrdinalIgnoreCase)
+        var amdCpu = CpuIdentity.Name.Contains("AMD", StringComparison.OrdinalIgnoreCase)
             ? amdSamples.FirstOrDefault(s => s.CpuTemperature != null || s.CpuClockMHz != null)
             : null;
 
-        float? pdhBoostClock = _cpuBaseClockMHz is { } baseMHz && cpuPerfPercent is { } perf
+        float? pdhBoostClock = CpuIdentity.BaseMHz is { } baseMHz && cpuPerfPercent is { } perf
             ? MetricValue.Valid(baseMHz * (perf / 100f), 1, 15000) : null;
         float? powerClock = pdhBoostClock == null ? PdhTelemetry.ReadProcessorPowerClockMHz() : null;
-        float? cpuClock = pdhBoostClock ?? powerClock ?? amdCpu?.CpuClockMHz ?? _cpuBaseClockMHz;
+        float? cpuClock = pdhBoostClock ?? powerClock ?? amdCpu?.CpuClockMHz ?? CpuIdentity.BaseMHz;
         string? cpuClockSource = pdhBoostClock != null ? "Windows PDH · % Processor Performance"
             : powerClock != null ? "Windows PowerProf · ProcessorInformation"
             : amdCpu?.CpuClockMHz != null ? "AMD ADL PMLog · reported clock"
-            : _cpuBaseClockMHz != null ? "Windows Registry · base clock" : null;
+            : CpuIdentity.BaseMHz != null ? "Windows Registry · base clock" : null;
 
         float? cpuTemp = amdCpu?.CpuTemperature;
         string? cpuTempSource = cpuTemp != null ? "AMD ADL PMLog · CPU temperature" : null;
@@ -105,7 +98,7 @@ public sealed class UserModeHardwareProvider : IHardwareProvider
 
         return new HardwareReading(
             DateTimeOffset.UtcNow,
-            _cpuName,
+            CpuIdentity.Name,
             primaryGpu?.Name ?? "GPU",
             cpuTemp,
             cpuClock,
@@ -137,7 +130,7 @@ public sealed class UserModeHardwareProvider : IHardwareProvider
             float? mhz = key?.GetValue("~MHz") is int raw && raw is > 0 and <= 15000 ? raw : null;
             return (name.Length > 0 ? name : "CPU", mhz);
         }
-        catch
+        catch (Exception ex) when (ex is System.Security.SecurityException or UnauthorizedAccessException or System.IO.IOException)
         {
             return ("CPU", null);
         }
@@ -145,11 +138,8 @@ public sealed class UserModeHardwareProvider : IHardwareProvider
 
     public void Dispose()
     {
-        try { _pdh.Dispose(); }
-        finally
-        {
-            try { _amd.Dispose(); }
-            finally { _nvidia.Dispose(); }
-        }
+        using var pdh = Interlocked.Exchange(ref _pdh, null);
+        using var amd = Interlocked.Exchange(ref _amd, null);
+        using var nvidia = Interlocked.Exchange(ref _nvidia, null);
     }
 }

@@ -79,8 +79,9 @@ internal static class SearchText
         // Single-edit / adjacent-transposition tolerance only for words of >= 4 chars so short tokens never over-match.
         if (word.Length >= 4)
         {
-            foreach (string token in tokens)
+            for (int i = 0; i < tokens.Length; i++)
             {
+                string token = tokens[i];
                 if (token.Length >= 4 && DamerauLevenshteinAtMostOne(token, word)) return 100;
             }
         }
@@ -92,8 +93,9 @@ internal static class SearchText
         if (tokens.Length < 2) return "";
         Span<char> chars = tokens.Length <= 32 ? stackalloc char[tokens.Length] : new char[tokens.Length];
         int count = 0;
-        foreach (string token in tokens)
+        for (int i = 0; i < tokens.Length; i++)
         {
+            string token = tokens[i];
             if (token.Length > 0 && char.IsLetterOrDigit(token[0])) chars[count++] = token[0];
         }
         return count >= 2 ? new string(chars[..count]) : "";

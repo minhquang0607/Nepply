@@ -73,7 +73,7 @@ public sealed class DesktopIconViewModel : INotifyPropertyChanged
     public bool IsEmpty => !IsLoading && !HasScanError && Icons.Count == 0;
     public bool HasSearch => !string.IsNullOrWhiteSpace(_search);
     public bool HasActiveFilter => HasSearch || HasCategoryFilter;
-    public string CountText => string.Format(LocalizationService.Get("Items"), HasActiveFilter ? $"{Icons.Count} / {_all.Count}" : Icons.Count.ToString());
+    public string CountText => LocalizationService.Render(UserMessage.FromKey("Items", HasActiveFilter ? $"{Icons.Count} / {_all.Count}" : Icons.Count.ToString()));
     public string EmptyTitle => LocalizationService.Get(HasActiveFilter ? "NoResults" : "EmptyDesktop");
     public string EmptyHint => LocalizationService.Get(HasSearch ? "SearchHint" : HasCategoryFilter ? "FilterEmptyHint" : "EmptyHint");
     private void LanguageChanged()
@@ -210,11 +210,11 @@ public sealed class DesktopIconViewModel : INotifyPropertyChanged
     private IEnumerable<DesktopIcon> Ordered()
     {
         var pinned = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
-        foreach (var path in _settings?.PinnedPaths ?? [])
-            if (!string.IsNullOrWhiteSpace(path)) pinned.TryAdd(path, pinned.Count);
+        foreach (var path in (_settings?.PinnedPaths ?? []).Where(p => !string.IsNullOrWhiteSpace(p)))
+            pinned.TryAdd(path, pinned.Count);
         var order = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
-        foreach (var path in _settings?.IconOrder ?? [])
-            if (!string.IsNullOrWhiteSpace(path)) order.TryAdd(path, order.Count);
+        foreach (var path in (_settings?.IconOrder ?? []).Where(p => !string.IsNullOrWhiteSpace(p)))
+            order.TryAdd(path, order.Count);
         return _all
             .OrderBy(i => pinned.ContainsKey(i.Path) ? 0 : 1)
             .ThenBy(i => order.TryGetValue(i.Path, out int rank) ? rank : pinned.TryGetValue(i.Path, out int pinRank) ? pinRank : int.MaxValue);

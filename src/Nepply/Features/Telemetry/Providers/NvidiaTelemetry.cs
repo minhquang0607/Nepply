@@ -83,7 +83,10 @@ internal sealed class NvidiaTelemetry : IDisposable
     {
         if (!_initialized) return;
         _initialized = false;
-        try { nvmlShutdown(); }
-        catch { }
+        try { _ = nvmlShutdown(); }
+        catch (Exception ex) when (ex is DllNotFoundException or EntryPointNotFoundException or BadImageFormatException or SEHException)
+        {
+            AppLogger.Error(ex, "NVML shutdown");
+        }
     }
 }

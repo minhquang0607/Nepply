@@ -217,7 +217,10 @@ internal sealed class PdhTelemetry : IDisposable
             }
             return valid > 0 ? MetricValue.Valid((float)(sum / valid), 1, 15000) : null;
         }
-        catch { return null; }
+        catch (Exception ex) when (ex is DllNotFoundException or EntryPointNotFoundException or BadImageFormatException)
+        {
+            return null;
+        }
         finally { Marshal.FreeHGlobal(buffer); }
     }
 
