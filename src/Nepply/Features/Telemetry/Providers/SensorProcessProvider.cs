@@ -9,7 +9,7 @@ namespace Nepply.Services.Telemetry;
 /// <summary>Owns exactly one child. Native driver calls never run in the panel process.</summary>
 public sealed class SensorProcessProvider : IHardwareProvider
 {
-    internal static readonly TimeSpan HostIdleLimit = TimeSpan.FromMinutes(11);
+    internal static readonly TimeSpan HostIdleLimit = TimeSpan.FromMinutes(2);
     private readonly string _executable;
     private Process? _child;
     internal Process? DiagnosticProcess => _child;
@@ -77,16 +77,16 @@ public sealed class SensorProcessProvider : IHardwareProvider
         using var pipe = new NamedPipeClientStream(".", pipeName, PipeDirection.InOut, PipeOptions.Asynchronous | PipeOptions.CurrentUserOnly);
         pipe.Connect(10000);
         Helpers.HelperPipeIdentity.RequireServer(pipe, parent);
-        using IHardwareProvider provider = new LibreHardwareProvider();
+        using IHardwareProvider provider = new UserModeHardwareProvider();
+        var hostSettings = new AppSettings();
         while (true)
         {
             using var idle = new CancellationTokenSource(HostIdleLimit);
             var request = SensorWireProtocol.ReadAsync<Request>(pipe, SensorWireProtocol.RequestLimit, idle.Token).GetAwaiter().GetResult();
             if (request == null) return;
             if (request.Version != 1 || request.GpuIdentifier == null || request.GpuIdentifier.Length > AppSettings.MaximumIdentifierLength) throw new InvalidDataException("Unsupported sensor request.");
-            var settings = new AppSettings { GpuIdentifier = request.GpuIdentifier };
-            settings.Validate();
-            SensorWireProtocol.WriteAsync(pipe, new Response(1, provider.Read(settings)), SensorWireProtocol.ResponseLimit, idle.Token).GetAwaiter().GetResult();
+            hostSettings.GpuIdentifier = request.GpuIdentifier;
+            SensorWireProtocol.WriteAsync(pipe, new Response(1, provider.Read(hostSettings)), SensorWireProtocol.ResponseLimit, idle.Token).GetAwaiter().GetResult();
         }
     }
 }

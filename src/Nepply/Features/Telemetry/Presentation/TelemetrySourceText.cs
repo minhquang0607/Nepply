@@ -17,7 +17,7 @@ internal static class TelemetrySourceText
         ? Format("SourceCpu", Sensor(source.Temperature, source.TemperatureFallback), Sensor(source.Clock, source.ClockFallback))
         : Legacy(reading.Error, reading.CpuTelemetrySource);
     internal static string Gpu(GpuReading reading) => reading.SourceInfo is { } source
-        ? Format("SourceGpu", "LibreHardwareMonitor · " + source.HardwareType,
+        ? Format("SourceGpu", source.HardwareType,
             source.D3dEngines ? LocalizationService.Get("SourceD3dLoad") : "GPU Core")
             + (source.AdlTemperature ? " · " + Format("ReportTemperature", "AMD ADL PMLog EDGE") : "")
         : Legacy(null, reading.Source);

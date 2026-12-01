@@ -31,7 +31,7 @@ public sealed record HardwareReading(
     // the UI renders CpuSourceInfo/SourceInfo instead.
     public ImmutableArray<GpuReading> Gpus { get; init; } = [];
     public long MonotonicTimestamp { get; init; }
-    public string CpuTelemetrySource { get; init; } = "LibreHardwareMonitor";
+    public string CpuTelemetrySource { get; init; } = "Windows User-Mode";
     public CpuSourceInfo? CpuSourceInfo { get; init; }
     public string CpuTemperatureSourceId { get; init; } = "";
     public ImmutableArray<GpuReading> VisibleGpus { get; init; } = [];

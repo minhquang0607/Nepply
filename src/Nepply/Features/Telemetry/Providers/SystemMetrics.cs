@@ -1,6 +1,6 @@
 using System.Diagnostics;
-using System.Runtime.InteropServices;
 using System.Net.NetworkInformation;
+using System.Runtime.InteropServices;
 namespace Nepply.Services;
 
 public sealed class SystemMetrics
@@ -11,10 +11,17 @@ public sealed class SystemMetrics
         public uint Length, Load;
         public ulong Total, Available, PageTotal, PageAvailable, VirtualTotal, VirtualAvailable, Extended;
     }
-    [DllImport("kernel32.dll")] private static extern bool GlobalMemoryStatusEx(ref MemoryStatus status);
-    [DllImport("kernel32.dll")] private static extern bool GetPhysicallyInstalledSystemMemory(out ulong kilobytes);
+    [DllImport("kernel32.dll")]
+    [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
+    private static extern bool GlobalMemoryStatusEx(ref MemoryStatus status);
+    [DllImport("kernel32.dll")]
+    [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
+    private static extern bool GetPhysicallyInstalledSystemMemory(out ulong kilobytes);
     public static double? ReadInstalledMemory() => GetPhysicallyInstalledSystemMemory(out var kb) && kb > 0 ? kb / (1024d * 1024) : null;
-    [DllImport("kernel32.dll")] private static extern bool GetSystemTimes(out ulong idle, out ulong kernel, out ulong user);
+    [DllImport("kernel32.dll")]
+    [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
+    private static extern bool GetSystemTimes(out ulong idle, out ulong kernel, out ulong user);
+
     private (ulong Idle, ulong Total)? _previousCpu;
     private (string Id, long Sent, long Received, long Timestamp)? _previousNetwork;
     private NetworkInterface[] _networks = [];
@@ -29,6 +36,7 @@ public sealed class SystemMetrics
         if (previous == null || total <= previous.Value.Total || idle < previous.Value.Idle) return null;
         return (float)Math.Clamp(100d * (1d - (double)(idle - previous.Value.Idle) / (total - previous.Value.Total)), 0, 100);
     }
+
     public static (double? Used, double? Total, float? Load) ReadMemory()
     {
         var memory = new MemoryStatus { Length = (uint)Marshal.SizeOf<MemoryStatus>() };

@@ -124,7 +124,7 @@ public sealed class AppSettings
         if (!Services.ThemeService.Palettes.ContainsKey(Accent ?? "")) Accent = "Champagne";
         if (!IsHexColor(CustomAccent)) CustomAccent = "#D9BC8B";
         if (!Enum.IsDefined(GpuDisplay)) GpuDisplay = GpuDisplayMode.All;
-        // Device identifiers come from Windows/LibreHardwareMonitor and are short. An
+        // Device identifiers come from Windows DXCore / NetworkInterface and are short. An
         // oversized value (e.g. a hand-edited file) falls back to automatic selection
         // instead of being rejected by the sensor helper on every read.
         IntegratedGpuIdentifier = ValidIdentifier(IntegratedGpuIdentifier);
@@ -137,7 +137,7 @@ public sealed class AppSettings
         Shortcuts = ShortcutBindings.Normalize(this);
     }
     public static bool IsHexColor(string? color) => color is { Length: 7 } && color[0] == '#' && color.AsSpan(1).ToArray().All(Uri.IsHexDigit);
-    public AppSettings Clone() { var copy = (AppSettings)MemberwiseClone(); copy.WidgetOrder = (string[])WidgetOrder.Clone(); copy.IconOrder = (string[])IconOrder.Clone(); copy.Shortcuts = (string[])Shortcuts.Clone(); return copy; }
+    public AppSettings Clone() { var copy = (AppSettings)MemberwiseClone(); copy.WidgetOrder = (string[])WidgetOrder.Clone(); copy.IconOrder = (string[])IconOrder.Clone(); copy.PinnedPaths = (string[])PinnedPaths.Clone(); copy.Shortcuts = (string[])Shortcuts.Clone(); return copy; }
     public void CopyFrom(AppSettings source)
     {
         foreach (var property in typeof(AppSettings).GetProperties().Where(p => p.CanWrite))

@@ -29,7 +29,9 @@ Bản phát hành thử thứ ba, chưa ký số. Ngày phát hành được ghi
 
 ### Desktop và hiệu năng
 
-- Biên dịch trình bảo vệ `Nepply.DesktopGuardian.exe` bằng `.NET 10 NativeAOT`, giảm dung lượng helper từ ~73,6 MiB xuống ~1,91 MiB và thu gọn bộ cài `Setup.exe` xuống ~56,5 MiB.
+- Thay hoàn toàn `LibreHardwareMonitorLib` và mọi gói phụ thuộc kéo theo bằng bộ đọc cảm biến 100% user-mode của Windows (`DXCore` + `PDH` + `PowerProf` kèm `atiadlxx.dll` / `nvml.dll` cô lập từ `System32` trong `--sensor-host`), không dùng driver cấp nhân Ring-0, rút danh mục thư viện bên thứ ba đóng kèm xuống còn đúng `Hardcodet.NotifyIcon.Wpf 2.0.1` cùng 3 gói runtime/SDK của Microsoft và đưa bộ cài `Setup.exe` xuống ~55,35 MiB.
+- Nâng cấp trích xuất biểu tượng `SHIL_JUMBO` sắc nét cho màn hình 4K (`88×88` px, tự loại bỏ biểu tượng 48×48 đóng góc kiểu cũ), xếp hạng tìm kiếm ưu tiên khớp chính xác/tiền tố/từ viết tắt/sai lệch 1 ký tự, gõ chữ tìm ngay an toàn bộ gõ IME (`Enter` mở kết quả đầu), ghim mục lên đầu lưới (`Ctrl + P`), thanh 4 chip lọc nhanh (**Tất cả · Ứng dụng · Thư mục · Tệp**), kéo tệp ra ứng dụng ngoài ở chế độ chỉ sao chép/liên kết an toàn, và vùng đệm 10 DIP ở đường ghép đa màn hình.
+- Biên dịch trình bảo vệ `Nepply.DesktopGuardian.exe` bằng `.NET 10 NativeAOT`, giảm dung lượng helper từ ~73,6 MiB xuống ~1,91 MiB.
 - Tách nhánh các tiến trình phụ (`--restore-desktop`, `--desktop-host`, `--sensor-host`) trước khi nạp giao diện WPF; tạm dừng bộ đếm theo dõi cạnh khi khóa máy hoặc tắt màn hình và bật chế độ tiết kiệm điện `EcoQoS` khi panel đang ẩn.
 - Nâng cấp nhận diện cửa sổ Desktop 3 tầng tương thích Windows 11 `24H2–26H2` (`Progman -> WorkerW -> SHELLDLL_DefView`), chờ ổn định trạng thái `SHGetSettings` để không bật/tắt kép khi Explorer bận, và giới hạn thời gian chờ lúc thoát ứng dụng ở mức 1,5 giây.
 - Bỏ theo dõi sự kiện `LastWrite` và đối chiếu nhanh dấu vân tay thư mục trước chu kỳ 5 phút để không sinh tiến trình quét lại nền khi Desktop không thay đổi.

@@ -25,7 +25,7 @@ flowchart LR
     end
 
     subgraph SH["Nepply.exe --sensor-host"]
-        LHM["LibreHardwareMonitor\n(reused, 10 min hidden grace /\n11 min host idle limit)"]
+        UMH["UserModeHardwareProvider\n(DXCore + PDH + PowerProf + ADL/NVML,\n60 s hidden grace / 2 min host idle limit)"]
     end
 
     subgraph GD["Nepply.DesktopGuardian.exe"]
@@ -36,7 +36,7 @@ flowchart LR
     LEASE[("%LOCALAPPDATA%\\Nepply\\\ndesktop-visibility.lease")]
 
     DIS -- "Named pipe (bounded JSON + PNG budget,\n25–30 s deadline)" --> Scan
-    HMS -- "Named pipe (on-demand sample\nwhile panel/preview open)" --> LHM
+    HMS -- "Named pipe (on-demand sample\nwhile panel/preview open)" --> UMH
     DIS -- "Named pipe (1-byte Arm / Restore,\nSetup & portable only)" --> Guard
     DIS -- "Write before hide /\ndelete after restore" --> LEASE
     DIS -- "0x7402 toggle (Setup/portable)\nor ShowWindow (Store)" --> EXP
@@ -44,9 +44,9 @@ flowchart LR
     Guard -. "Clear completed lease" .-> LEASE
 ```
 
-- **`Nepply.exe` (UI process):** Hosts the WPF panel, Settings, tray icon, edge pointer polling, hotkeys and update checks. Never loads third-party Shell context-menu handlers during background scans and never loads `LibreHardwareMonitorLib` in-process.
+- **`Nepply.exe` (UI process):** Hosts the WPF panel, Settings, tray icon, edge pointer polling, hotkeys and update checks. Never loads third-party Shell context-menu handlers during background scans and never loads vendor graphics telemetry DLLs (`atiadlxx.dll` / `nvml.dll`) in-process.
 - **`Nepply.exe --desktop-host` (`DesktopScanProcess`):** Short-lived child process spawned per full or incremental Desktop scan. Reads user/Public Desktop folders and Shell namespace items, renders icon bitmaps within `DesktopImageBudget` and returns a bounded payload. A faulty Shell extension is isolated to one scan attempt; bad individual entries are skipped and logged rather than aborting the entire snapshot.
-- **`Nepply.exe --sensor-host` (`SensorProcessProvider`):** Out-of-process hardware reader hosting `LibreHardwareMonitorLib`. Pre-warmed when the pointer approaches the active screen edge; when `SuspendMonitorWhenHidden` is enabled, `HardwareMonitorService` releases the provider after 10 minutes hidden (`DefaultHiddenProviderGraceMs`), and the host itself exits after 11 minutes of pipe inactivity (`HostIdleLimit`).
+- **`Nepply.exe --sensor-host` (`SensorProcessProvider` + `UserModeHardwareProvider`):** Out-of-process 100% user-mode hardware reader (`DXCore` + `PDH` + `PowerProf` + `System32` `atiadlxx.dll` / `nvml.dll`, with zero `LibreHardwareMonitorLib` or Ring-0 drivers). Pre-warmed when the pointer approaches the active screen edge; when `SuspendMonitorWhenHidden` is enabled, `HardwareMonitorService` releases the provider after 60 seconds hidden (`DefaultHiddenProviderGraceMs`), and the host itself exits after 2 minutes of pipe inactivity (`HostIdleLimit`).
 - **`Nepply.DesktopGuardian.exe` (`GuardedDesktopVisibility`, Setup & portable only):** Lightweight non-WPF helper started only while Nepply hides Desktop icons. Authenticates the owner process by PID, UTC `StartTime` ticks and session ID, acquires the cross-process `DesktopGuardianFence` and waits for either a `Restore` pipe command or owner process termination.
 - **`Nepply.exe --restore-desktop` (`App.xaml.cs`):** Short-lived recovery mode invoked by Inno Setup before upgrade or uninstall to restore Desktop icons from `desktop-visibility.lease` under `DesktopGuardianFence`.
 
@@ -115,7 +115,7 @@ Stable snapshot membership does not imply models holding `ImageSource` are deepl
 
 ## Telemetry
 
-`ISensorProvider` → `HardwareMonitorService` → immutable snapshot / ViewModel → `MonitorPanel` and `MetricReadingView`. Collectors never reference WPF windows; views never query hardware directly. `MetricValue` validates ranges and NaN/infinity; `SensorProcessProvider` isolates `LibreHardwareMonitorLib` behind a named pipe and falls back to Windows performance counters when hardware sensors are unavailable or blocked by policy.
+`ISensorProvider` → `HardwareMonitorService` → immutable snapshot / ViewModel → `MonitorPanel` and `MetricReadingView`. Collectors never reference WPF windows; views never query hardware directly. `MetricValue` validates ranges and NaN/infinity; `SensorProcessProvider` isolates `UserModeHardwareProvider` (`DXCore`, `PDH`, `PowerProf`, and `System32` `atiadlxx.dll` / `nvml.dll`) behind a named pipe and falls back to Windows performance counters when hardware sensors are unavailable or blocked by policy.
 
 Scope is strictly CPU, RAM, GPU/iGPU and network adapter byte counters. Missing readings display as unavailable (`—`), never fabricated numbers. Nepply installs no kernel drivers and never asks users to weaken OS or anti-cheat protections.
 

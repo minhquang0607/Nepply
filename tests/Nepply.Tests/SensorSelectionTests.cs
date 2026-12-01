@@ -26,7 +26,7 @@ internal static class SensorSelectionTests
 
         int reads = 0;
         var adapters = new[] { ("/gpu-amd/0", "first"), ("/gpu-amd/1", "other"), ("/gpu-amd/0", "duplicate") };
-        var byId = LibreHardwareProvider.FirstById(adapters, a => a.Item1, a => { reads++; return a.Item2; });
+        var byId = SensorSelection.FirstById(adapters, a => a.Item1, a => { reads++; return a.Item2; });
         check("A duplicate hardware ID keeps the first entry instead of throwing",
             byId.Count == 2 && byId["/gpu-amd/0"] == "first" && byId["/gpu-amd/1"] == "other");
         check("A duplicate hardware ID is read only once", reads == 2);

@@ -25,11 +25,10 @@ public sealed class HardwareMonitorService : IHardwareMonitor
     internal Task Completion { get { lock (_lifecycle) return Task.WhenAll(_fastTask ?? Task.CompletedTask, _sensorTask ?? Task.CompletedTask); } }
     public event Action<HardwareInfoSnapshot>? HardwareUpdated;
     private readonly Func<IHardwareProvider> _providerFactory;
-    public HardwareMonitorService(int intervalMs = 1500) : this(() => new LibreHardwareProvider(), intervalMs) { }
-    // Showing the dock again is common. An idle sensor child costs no CPU and about
-    // 22 MB, while restarting it takes 2 to 3 seconds, so keep it across most reveals.
+    public HardwareMonitorService(int intervalMs = 1500) : this(() => new UserModeHardwareProvider(), intervalMs) { }
+    // Lightweight user-mode --sensor-host restarts quickly; release it after 60 s hidden so background RAM drops to 0 MB.
     // Must stay below SensorProcessProvider.HostIdleLimit.
-    internal const int DefaultHiddenProviderGraceMs = 600000;
+    internal const int DefaultHiddenProviderGraceMs = 60000;
     // CPU and network rates are deltas: two reads this far apart fill the first sample.
     private const int ResumeBaselineMs = 150;
     // A retained reading stands in until the sensor lane answers or fails, which the
@@ -87,7 +86,7 @@ public sealed class HardwareMonitorService : IHardwareMonitor
                 var settings = Volatile.Read(ref _settings);
                 if (!settings.ShowMonitor || (settings.SuspendMonitorWhenHidden && !_visible))
                 {
-                    system = null; // Reset delta baselines when collection resumes.
+                    system = null; // Reset delta baselines when collection suspends.
                     await _fastWake.WaitAsync(Timeout.Infinite, token).ConfigureAwait(false);
                     continue;
                 }

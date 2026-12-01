@@ -350,6 +350,29 @@ internal static class CoreLogicTests
         check("SHIL_JUMBO detector accepts real 256x256 icon and downscales to 88x88 frozen bitmap",
             DesktopEntryReader.HasPixelsOutsideTopLeft(fullJumbo)
             && scaledJumbo.IsFrozen && scaledJumbo.PixelWidth == DesktopEntryReader.HighDpiIconPixels && scaledJumbo.PixelHeight == DesktopEntryReader.HighDpiIconPixels);
+
+        // Stage 3 Clean-Room User-Mode Telemetry: PDH GPU Engine LUID parser, PowerProf clock, and UserModeHardwareProvider smoke test.
+        check("PDH GPU engine parser extracts 64-bit LUID and physical engine key",
+            Nepply.Services.Telemetry.PdhTelemetry.TryParseGpuEngineInstance(
+                "pid_4812_luid_0x00000000_0x00014A2B_phys_0_eng_3_engtype_3D",
+                out ulong parsedLuid,
+                out string parsedEngine)
+            && parsedLuid == Nepply.Services.Telemetry.GpuAdapterCatalog.PackLuid(0, 0x00014A2Bu)
+            && parsedEngine == "phys_0_eng_3_engtype_3D");
+        check("PDH GPU engine parser rejects malformed and zero-LUID instances",
+            !Nepply.Services.Telemetry.PdhTelemetry.TryParseGpuEngineInstance("pid_100_noluid", out _, out _)
+            && !Nepply.Services.Telemetry.PdhTelemetry.TryParseGpuEngineInstance("pid_100_luid_0x00000000_0x00000000_phys_0", out _, out _));
+
+        using (var userModeProvider = new Nepply.Services.Telemetry.UserModeHardwareProvider())
+        {
+            var reading = userModeProvider.Read(new AppSettings());
+            var catalog = Nepply.Services.Telemetry.GpuAdapterCatalog.ReadDetailed();
+            check("UserModeHardwareProvider reads non-empty CPU identity and valid clock without Ring-0 driver",
+                !string.IsNullOrWhiteSpace(reading.CpuName)
+                && (reading.CpuClockMHz == null || reading.CpuClockMHz is >= 1f and <= 15000f)
+                && (reading.CpuTemp == null || reading.CpuTemp is >= 1f and <= 130f)
+                && reading.Gpus.Length == catalog.DistinctBy(c => c.Id).Count());
+        }
     }
 
     private sealed class ToggleOnlyVisibility : IDesktopVisibility

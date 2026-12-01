@@ -43,7 +43,7 @@ Every shortcut can be changed in **Settings → Shortcuts**. Click a key box and
 
 ## 📐 Desktop items and grid
 
-Your files remain on the Desktop. Search by name, open with your configured click mode, or right-click for the Windows menu. Delete/rename commands affect the actual item, not a copy.
+Your files remain on the Desktop. While the panel is open, start typing directly to search (IME-safe, supporting acronyms and 1-character typos), press **Enter** to open the top result, filter with the four category chips (**All · Apps · Folders · Files**), press **Ctrl + P** on a focused item to pin or unpin it at the top of the grid, drag items out to external apps (`Copy` / `Link` only, never moving Desktop files), or right-click for the Windows menu. Delete/rename commands in the context menu affect the actual item, not a copy.
 
 In **Settings**, use the dot grid to choose **columns × rows**:
 
@@ -91,7 +91,7 @@ Setup offers **Start with Windows**, ticked by default, on the first install; un
 
 ## 🔄 Updates
 
-Open **Settings → Application → Check for updates**. A suitable release shows its version and a summary of what changed since your version, in the language Nepply uses, so you can update or defer. With **Check for updates daily**, Nepply shows a tray notification when a new version exists; the option is on by default, can be turned off on the same page and never downloads anything by itself. If two checks in a row fail while the network is up, Nepply shows one tray notification; click it to open Settings and check again.
+Open **Settings → Application → Check for updates**. A suitable release shows its version and a summary of what changed since your version, in the language Nepply uses, so you can update or defer. With **Check for updates daily**, Nepply shows a tray notification when a new version exists; the option is off by default (active only after onboarding completes and you turn it on), can be turned off on the same page and never downloads anything by itself. If two checks in a row fail while the network is up, Nepply shows one tray notification; click it to open Settings and check again.
 
 **Current limit:** automatic EXE installation is not enabled for public release until signing configuration and acceptance testing are complete. Portable cannot replace its own files. In those cases the update window offers **Open download page**, linking to the official release so you can download the new installer yourself. Internal builds are not an official update channel; check [Releases](https://github.com/minhquang0607/Nepply/releases) when downloads are published.
 

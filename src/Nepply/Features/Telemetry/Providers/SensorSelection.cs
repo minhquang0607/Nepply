@@ -23,4 +23,15 @@ internal static class SensorSelection
         }
         return null;
     }
+
+    internal static Dictionary<string, TValue> FirstById<T, TValue>(IEnumerable<T> items, Func<T, string> id, Func<T, TValue> value)
+    {
+        var result = new Dictionary<string, TValue>();
+        foreach (var item in items)
+        {
+            var key = id(item);
+            if (!result.ContainsKey(key)) result[key] = value(item);
+        }
+        return result;
+    }
 }
