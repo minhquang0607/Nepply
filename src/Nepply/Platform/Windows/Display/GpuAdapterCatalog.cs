@@ -5,10 +5,23 @@ namespace Nepply.Services.Telemetry;
 
 internal sealed record GpuAdapterIdentity(string Name, GpuKind Kind);
 
-// DXCore reports IsIntegrated directly. Do not infer GPU type from brand or VRAM size.
-// This snapshot owns no COM objects after Read returns and runs only on inventory changes.
+internal sealed record GpuAdapterDescriptor(
+    string Id,
+    string Name,
+    GpuKind Kind,
+    ulong LuidKey,
+    uint VendorId,
+    uint DeviceId,
+    float? TemperatureC,
+    float? ClockMHz);
+
+// DXCore reports IsIntegrated, LUID, vendor IDs, and optional WDDM 2.7+ temperature/clock states directly in user mode.
 internal static class GpuAdapterCatalog
 {
+    internal const uint VendorAmd = 0x1002;
+    internal const uint VendorNvidia = 0x10DE;
+    internal const uint VendorIntel = 0x8086;
+
     internal static GpuKind Classify(string name, IReadOnlyList<GpuAdapterIdentity> adapters)
     {
         var key = Normalize(name);
@@ -18,14 +31,17 @@ internal static class GpuAdapterCatalog
         return matches.Length == 1 ? matches[0] : GpuKind.Unknown;
     }
 
-    private static string Normalize(string name) => string.Concat(name
+    internal static string Normalize(string name) => string.Concat(name
         .Replace("(R)", "", StringComparison.OrdinalIgnoreCase)
         .Replace("(TM)", "", StringComparison.OrdinalIgnoreCase)
         .Replace("®", "").Replace("™", "").Where(c => !char.IsWhiteSpace(c))).ToUpperInvariant();
 
     internal static IReadOnlyList<GpuAdapterIdentity> Read()
+        => ReadDetailed().Select(a => new GpuAdapterIdentity(a.Name, a.Kind)).ToArray();
+
+    internal static IReadOnlyList<GpuAdapterDescriptor> ReadDetailed()
     {
-        var result = new List<GpuAdapterIdentity>();
+        var result = new List<GpuAdapterDescriptor>();
         IAdapterFactory? factory = null;
         IAdapterList? list = null;
         try
@@ -47,9 +63,15 @@ internal static class GpuAdapterCatalog
                     if (ReadBoolean(adapter, AdapterProperty.IsHardware) != true) continue;
                     string? name = ReadProperty(adapter, AdapterProperty.DriverDescription,
                         (buffer, size) => Marshal.PtrToStringUTF8(buffer, size)?.TrimEnd('\0'));
+                    if (string.IsNullOrWhiteSpace(name)) continue;
                     bool? integrated = ReadBoolean(adapter, AdapterProperty.IsIntegrated);
-                    if (!string.IsNullOrWhiteSpace(name)) result.Add(new(name,
-                        integrated == true ? GpuKind.Integrated : integrated == false ? GpuKind.Discrete : GpuKind.Unknown));
+                    var kind = integrated == true ? GpuKind.Integrated : integrated == false ? GpuKind.Discrete : GpuKind.Unknown;
+                    ulong luid = ReadLuid(adapter);
+                    var (vendorId, deviceId) = ReadHardwareIds(adapter);
+                    string id = $"dxcore:{vendorId:x4}:{deviceId:x4}:{index}";
+                    float? tempC = QueryTemperatureCelsius(adapter);
+                    float? clockMHz = QueryEngineClockMHz(adapter);
+                    result.Add(new(id, name, kind, luid, vendorId, deviceId, tempC, clockMHz));
                 }
                 finally { Release(adapter); }
             }
@@ -61,6 +83,43 @@ internal static class GpuAdapterCatalog
         }
         finally { Release(list); Release(factory); }
         return result;
+    }
+
+    internal static ulong PackLuid(int highPart, uint lowPart) => ((ulong)(uint)highPart << 32) | lowPart;
+
+    private static ulong ReadLuid(IAdapter adapter)
+        => ReadProperty<ulong>(adapter, AdapterProperty.InstanceLuid, (buffer, size) =>
+            size == 8 ? PackLuid(Marshal.ReadInt32(buffer, 4), (uint)Marshal.ReadInt32(buffer, 0)) : 0UL);
+
+    private static (uint VendorId, uint DeviceId) ReadHardwareIds(IAdapter adapter)
+        => ReadProperty<(uint, uint)>(adapter, AdapterProperty.HardwareID, (buffer, size) =>
+            size >= 8 ? ((uint)Marshal.ReadInt32(buffer, 0), (uint)Marshal.ReadInt32(buffer, 4)) : (0u, 0u));
+
+    private static float? QueryTemperatureCelsius(IAdapter adapter)
+    {
+        if (!adapter.IsQueryStateSupported(AdapterState.AdapterTemperatureCelsius)) return null;
+        var buffer = Marshal.AllocHGlobal(4);
+        try
+        {
+            if (adapter.QueryState(AdapterState.AdapterTemperatureCelsius, 0, IntPtr.Zero, 4, buffer) < 0) return null;
+            float value = BitConverter.Int32BitsToSingle(Marshal.ReadInt32(buffer));
+            return MetricValue.Valid(value, 1, 130);
+        }
+        finally { Marshal.FreeHGlobal(buffer); }
+    }
+
+    private static float? QueryEngineClockMHz(IAdapter adapter)
+    {
+        if (!adapter.IsQueryStateSupported(AdapterState.AdapterEngineFrequencyHertz)) return null;
+        var buffer = Marshal.AllocHGlobal(24);
+        try
+        {
+            if (adapter.QueryState(AdapterState.AdapterEngineFrequencyHertz, 0, IntPtr.Zero, 24, buffer) < 0) return null;
+            ulong hz = (ulong)Marshal.ReadInt64(buffer, 0);
+            if (hz == 0) return null;
+            return MetricValue.Valid((float)(hz / 1_000_000d), 1, 15000);
+        }
+        finally { Marshal.FreeHGlobal(buffer); }
     }
 
     private static bool? ReadBoolean(IAdapter adapter, AdapterProperty property)
@@ -82,9 +141,11 @@ internal static class GpuAdapterCatalog
         if (value != null && Marshal.IsComObject(value)) Marshal.FinalReleaseComObject(value);
     }
 
-    private enum AdapterProperty : uint { DriverDescription = 2, IsHardware = 11, IsIntegrated = 12 }
+    private enum AdapterProperty : uint { InstanceLuid = 0, DriverDescription = 2, HardwareID = 3, IsHardware = 11, IsIntegrated = 12 }
+    private enum AdapterState : uint { AdapterTemperatureCelsius = 6, AdapterEngineFrequencyHertz = 9 }
 
     [DllImport("dxcore.dll", ExactSpelling = true)]
+    [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
     private static extern int DXCoreCreateAdapterFactory(ref Guid iid, [MarshalAs(UnmanagedType.Interface)] out IAdapterFactory? factory);
 
     [ComImport, Guid("78ee5945-c36e-4b13-a669-005dd11c0f06"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
@@ -108,5 +169,7 @@ internal static class GpuAdapterCatalog
         [PreserveSig][return: MarshalAs(UnmanagedType.U1)] bool IsPropertySupported(AdapterProperty property);
         [PreserveSig] int GetProperty(AdapterProperty property, nuint size, IntPtr buffer);
         [PreserveSig] int GetPropertySize(AdapterProperty property, out nuint size);
+        [PreserveSig][return: MarshalAs(UnmanagedType.U1)] bool IsQueryStateSupported(AdapterState property);
+        [PreserveSig] int QueryState(AdapterState state, nuint inputStateDetailsSize, IntPtr inputStateDetails, nuint outputBufferSize, IntPtr outputBuffer);
     }
 }

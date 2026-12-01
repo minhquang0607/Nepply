@@ -29,7 +29,9 @@ Third release candidate, not code-signed. The release date is added when it reac
 
 ### Desktop & performance
 
-- Built `Nepply.DesktopGuardian.exe` with `.NET 10 NativeAOT`, shrinking the recovery helper from ~73.6 MiB to ~1.91 MiB and bringing `Setup.exe` down to ~56.5 MiB.
+- Replaced `LibreHardwareMonitorLib` and its transitive dependencies with a 100% Windows user-mode telemetry stack (`DXCore` + `PDH` + `PowerProf` plus `System32`-isolated `atiadlxx.dll` / `nvml.dll` inside `--sensor-host`), using zero Ring-0 kernel drivers, reducing shipped third-party NuGet dependencies to `Hardcodet.NotifyIcon.Wpf 2.0.1` plus 3 Microsoft runtime/SDK packs, and bringing `Setup.exe` down to ~55.35 MiB.
+- Added crisp 4K `SHIL_JUMBO` Desktop icons (`88×88` px with legacy `48×48` top-left corner-stamp rejection), ranked search scoring (exact, prefix, acronym and 1-edit typo tolerance), IME-safe type-to-search (`Enter` launches the top match), item pinning to the top of the grid (`Ctrl + P`), four category filter chips (**All · Apps · Folders · Files**), read-only external drag-out (`Copy | Link`), and a 10-DIP shared-seam overshoot grace on multi-monitor edges.
+- Built `Nepply.DesktopGuardian.exe` with `.NET 10 NativeAOT`, shrinking the recovery helper from ~73.6 MiB to ~1.91 MiB.
 - Dispatched helper modes (`--restore-desktop`, `--desktop-host`, `--sensor-host`) before initializing WPF, paused edge polling while Windows is locked or the display is off, and enabled Windows `EcoQoS` efficiency throttling while the panel is hidden.
 - Added three-tier Desktop window discovery for Windows 11 `24H2–26H2` (`Progman -> WorkerW -> SHELLDLL_DefView`), `SHGetSettings` settle verification to avoid double-toggling when Explorer is busy, and a 1.5-second UI shutdown wait cap.
 - Stopped watching `LastWrite` file-content events and added a lightweight directory fingerprint gate so unchanged Desktops skip periodic background rescans.

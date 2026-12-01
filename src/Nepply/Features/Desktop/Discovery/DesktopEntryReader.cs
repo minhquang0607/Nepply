@@ -18,6 +18,10 @@ internal sealed record DesktopReadSource(string[] Roots,
 /// <summary>One STA operation owns native discovery and all temporary icon/COM resources.</summary>
 internal static class DesktopEntryReader
 {
+    // 44 DIP Large icon at 200% 4K DPI = 88 px (30,976 B/icon -> >1,080 icons fit inside the 32 MiB budget).
+    internal const int HighDpiIconPixels = 88;
+    internal const int LegacyCornerThreshold = 48;
+
     internal static string[] GetDesktopRoots() => [Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory),
         Environment.GetFolderPath(Environment.SpecialFolder.CommonDesktopDirectory)];
     internal static Task<List<DesktopIconModel>> ReadNativeAsync(DesktopScanOptions options, string[]? paths, DesktopScanIssues? issues = null) => ShellDesktopReader.RunSta(() =>
@@ -29,19 +33,21 @@ internal static class DesktopEntryReader
         var cache = new Dictionary<int, BitmapSource>();
         long remainingPixels = DesktopImageBudget.MaximumDecodedBytes;
         IImageList? imageList = null;
+        IImageList? jumboList = null;
         try
         {
             Guid iid = IID_IImageList;
             SHGetImageList(SHIL_EXTRALARGE, ref iid, out imageList);
+            SHGetImageList(SHIL_JUMBO, ref iid, out jumboList);
             if (paths == null)
             {
-                foreach (var root in roots.Distinct(StringComparer.OrdinalIgnoreCase)) ScanFolder(root, list, cache, imageList, options, ref remainingPixels, source.Attributes, issues);
+                foreach (var root in roots.Distinct(StringComparer.OrdinalIgnoreCase)) ScanFolder(root, list, cache, imageList, jumboList, options, ref remainingPixels, source.Attributes, issues);
                 var known = list.Select(i => i.Path).ToHashSet(StringComparer.OrdinalIgnoreCase);
                 foreach (var item in ShellDesktopReader.ReadFrom(source, options.ShowHiddenFiles, options.ShowSystemIcons, issues))
                 {
                     if (!known.Add(item.Path)) continue;
                     RequireItemCapacity(list.Count);
-                    if (remainingPixels > 0) item.Icon = RetainImage(GetShellIcon(item.Path) ?? GetFileIcon(item.Path, cache, imageList), cache, ref remainingPixels);
+                    if (remainingPixels > 0) item.Icon = RetainImage(GetShellIcon(item.Path) ?? GetFileIcon(item.Path, cache, imageList, jumboList), cache, ref remainingPixels);
                     list.Add(item);
                 }
                 // Nothing readable while something failed is not an empty Desktop.
@@ -53,7 +59,7 @@ internal static class DesktopEntryReader
                     throw new InvalidDataException("Partial Desktop request escapes its roots.");
                 foreach (var root in roots) _ = File.GetAttributes(root);
                 int alreadySkipped = issues.Count;
-                foreach (var path in paths) ReadEntryIsolated(path, Path.GetDirectoryName(path)!, list, cache, imageList, options, ref remainingPixels, source.Attributes, issues);
+                foreach (var path in paths) ReadEntryIsolated(path, Path.GetDirectoryName(path)!, list, cache, imageList, jumboList, options, ref remainingPixels, source.Attributes, issues);
                 DesktopScanIssues.RequireSomeRead(paths.Length, issues.Count - alreadySkipped, "the changed Desktop entries");
                 foreach (var root in roots) _ = File.GetAttributes(root);
             }
@@ -62,10 +68,18 @@ internal static class DesktopEntryReader
                     options.MergeEquivalentShortcuts ? ShellDesktopReader.DestinationIdentity(item) : ShellDesktopReader.Identity(item))));
             return list;
         }
-        finally { if (imageList != null) Marshal.ReleaseComObject(imageList); }
+        finally
+        {
+            if (jumboList != null) Marshal.ReleaseComObject(jumboList);
+            if (imageList != null) Marshal.ReleaseComObject(imageList);
+        }
     }
 
     internal static void ScanFolder(string folderPath, List<DesktopIconModel> list, Dictionary<int, BitmapSource> cache, IImageList? imageList, DesktopScanOptions options, ref long remainingPixels,
+        Func<string, FileAttributes> attributes, DesktopScanIssues issues)
+        => ScanFolder(folderPath, list, cache, imageList, null, options, ref remainingPixels, attributes, issues);
+
+    internal static void ScanFolder(string folderPath, List<DesktopIconModel> list, Dictionary<int, BitmapSource> cache, IImageList? imageList, IImageList? jumboList, DesktopScanOptions options, ref long remainingPixels,
         Func<string, FileAttributes> attributes, DesktopScanIssues issues)
     {
         // An unavailable source is not an empty Desktop. Abort publication so
@@ -78,7 +92,7 @@ internal static class DesktopEntryReader
             int alreadySkipped = issues.Count;
 
             foreach (var entry in entries)
-                ReadEntryIsolated(entry, folderPath, list, cache, imageList, options, ref remainingPixels, attributes, issues);
+                ReadEntryIsolated(entry, folderPath, list, cache, imageList, jumboList, options, ref remainingPixels, attributes, issues);
             DesktopScanIssues.RequireSomeRead(entries.Length, issues.Count - alreadySkipped, folderPath);
             // Losing the source is not equivalent to an empty, successful scan.
             _ = File.GetAttributes(folderPath);
@@ -86,10 +100,10 @@ internal static class DesktopEntryReader
         catch (Exception ex) { throw new IOException("Desktop source could not be read completely: " + folderPath, ex); }
     }
 
-    private static void ReadEntryIsolated(string entry, string root, List<DesktopIconModel> list, Dictionary<int, BitmapSource> cache, IImageList? imageList, DesktopScanOptions options, ref long remainingPixels,
+    private static void ReadEntryIsolated(string entry, string root, List<DesktopIconModel> list, Dictionary<int, BitmapSource> cache, IImageList? imageList, IImageList? jumboList, DesktopScanOptions options, ref long remainingPixels,
         Func<string, FileAttributes> attributes, DesktopScanIssues issues)
     {
-        try { ReadFileEntry(entry, root, list, cache, imageList, options, ref remainingPixels, attributes); }
+        try { ReadFileEntry(entry, root, list, cache, imageList, jumboList, options, ref remainingPixels, attributes); }
         catch (InvalidDataException) { throw; } // The item budget limits the whole read, not this entry.
         catch (Exception ex)
         {
@@ -99,7 +113,7 @@ internal static class DesktopEntryReader
         }
     }
 
-    private static void ReadFileEntry(string entry, string root, List<DesktopIconModel> list, Dictionary<int, BitmapSource> cache, IImageList? imageList, DesktopScanOptions options, ref long remainingPixels,
+    private static void ReadFileEntry(string entry, string root, List<DesktopIconModel> list, Dictionary<int, BitmapSource> cache, IImageList? imageList, IImageList? jumboList, DesktopScanOptions options, ref long remainingPixels,
         Func<string, FileAttributes> readAttributes)
     {
         var attributes = ReadEntryAttributes(entry, root, readAttributes);
@@ -107,9 +121,10 @@ internal static class DesktopEntryReader
         string name = Path.GetFileName(entry);
         if (name.Equals("desktop.ini", StringComparison.OrdinalIgnoreCase)) return;
         RequireItemCapacity(list.Count);
-        if (Path.GetExtension(entry).ToLowerInvariant() is ".lnk" or ".url") name = Path.GetFileNameWithoutExtension(entry);
-        var icon = remainingPixels > 0 ? RetainImage(GetFileIcon(entry, cache, imageList), cache, ref remainingPixels) : null;
-        list.Add(new DesktopIconModel { Name = name, Path = entry, Icon = icon, IsSystemIcon = false });
+        bool isDirectory = (attributes.Value & FileAttributes.Directory) != 0;
+        if (!isDirectory && Path.GetExtension(entry).ToLowerInvariant() is ".lnk" or ".url") name = Path.GetFileNameWithoutExtension(entry);
+        var icon = remainingPixels > 0 ? RetainImage(GetFileIcon(entry, cache, imageList, jumboList), cache, ref remainingPixels) : null;
+        list.Add(new DesktopIconModel { Name = name, Path = entry, Icon = icon, IsSystemIcon = false, IsDirectory = isDirectory });
     }
     internal static ImageSource? RetainImage(ImageSource? image, Dictionary<int, BitmapSource> cache, ref long remaining)
     {
@@ -169,11 +184,56 @@ internal static class DesktopEntryReader
         finally { if (info.hIcon != IntPtr.Zero) DestroyIcon(info.hIcon); if (pidl != IntPtr.Zero) Marshal.FreeCoTaskMem(pidl); }
     }
 
+    internal static bool HasPixelsOutsideTopLeft(BitmapSource bitmap, int threshold = LegacyCornerThreshold)
+    {
+        int width = bitmap.PixelWidth, height = bitmap.PixelHeight;
+        if (width <= threshold && height <= threshold) return false;
+        BitmapSource bgra = bitmap.Format == PixelFormats.Bgra32 || bitmap.Format == PixelFormats.Pbgra32
+            ? bitmap
+            : new FormatConvertedBitmap(bitmap, PixelFormats.Bgra32, null, 0);
+        int stride = width * 4;
+        var pixels = System.Buffers.ArrayPool<byte>.Shared.Rent(stride * height);
+        try
+        {
+            bgra.CopyPixels(pixels, stride, 0);
+            for (int y = 0; y < height; y++)
+            {
+                int xStart = y < threshold ? Math.Min(threshold, width) : 0;
+                int rowOffset = y * stride;
+                for (int x = xStart; x < width; x++)
+                {
+                    if (pixels[rowOffset + x * 4 + 3] > 8) return true;
+                }
+            }
+            return false;
+        }
+        finally { System.Buffers.ArrayPool<byte>.Shared.Return(pixels); }
+    }
 
-    private static ImageSource? GetFileIcon(string path, Dictionary<int, BitmapSource>? cache = null, IImageList? imageList = null)
+    internal static BitmapSource DownscaleIcon(BitmapSource source, int targetPixels = HighDpiIconPixels)
+    {
+        if (source.PixelWidth <= targetPixels && source.PixelHeight <= targetPixels)
+        {
+            if (!source.IsFrozen) source.Freeze();
+            return source;
+        }
+        var visual = new DrawingVisual();
+        RenderOptions.SetBitmapScalingMode(visual, BitmapScalingMode.HighQuality);
+        using (var context = visual.RenderOpen())
+        {
+            context.DrawImage(source, new Rect(0, 0, targetPixels, targetPixels));
+        }
+        var scaled = new RenderTargetBitmap(targetPixels, targetPixels, 96, 96, PixelFormats.Pbgra32);
+        scaled.Render(visual);
+        scaled.Freeze();
+        return scaled;
+    }
+
+    private static ImageSource? GetFileIcon(string path, Dictionary<int, BitmapSource>? cache = null, IImageList? imageList = null, IImageList? jumboList = null)
     {
         var shinfo = new SHFILEINFO();
         IntPtr hIcon = IntPtr.Zero;
+        IntPtr jumboIcon = IntPtr.Zero;
         bool localImageList = false;
 
         try
@@ -184,6 +244,19 @@ internal static class DesktopEntryReader
             if (cache != null && cache.TryGetValue(shinfo.iIcon, out var cachedIcon))
             {
                 return cachedIcon;
+            }
+
+            if (jumboList != null && jumboList.GetIcon(shinfo.iIcon, ILD_TRANSPARENT, out jumboIcon) == 0 && jumboIcon != IntPtr.Zero)
+            {
+                var jumboSource = Imaging.CreateBitmapSourceFromHIcon(
+                    jumboIcon, Int32Rect.Empty, BitmapSizeOptions.FromEmptyOptions());
+                // Legacy executables without a 256x256 icon render only in the top-left 48x48 corner of SHIL_JUMBO.
+                if (HasPixelsOutsideTopLeft(jumboSource))
+                {
+                    var crisp = DownscaleIcon(jumboSource);
+                    if (cache != null) cache[shinfo.iIcon] = crisp;
+                    return crisp;
+                }
             }
 
             if (imageList == null)
@@ -226,6 +299,11 @@ internal static class DesktopEntryReader
         catch { return null; }
         finally
         {
+            if (jumboIcon != IntPtr.Zero)
+            {
+                DestroyIcon(jumboIcon);
+            }
+
             // Release the GDI object (hIcon)
             if (hIcon != IntPtr.Zero)
             {
@@ -245,5 +323,4 @@ internal static class DesktopEntryReader
             }
         }
     }
-
 }

@@ -62,14 +62,6 @@ foreach ($packageKey in ($packageKeys | Sort-Object -Unique)) {
         $copied.Add($notice.Name)
         if ($notice.Name -match '^(license|copying)') { $hasLicense = $true }
     }
-    if ($license -eq 'MPL-2.0') {
-        Copy-Item -LiteralPath (Join-Path $projectRoot 'src/Nepply/Resources/Licenses/MPL-2.0.txt') -Destination (Join-Path $packageOutput 'MPL-2.0.txt') -Force
-        $copied.Add('MPL-2.0.txt'); $hasLicense = $true
-    }
-    if ($packageKey -in @('System.IO.Ports/10.0.3','System.Management/10.0.2')) {
-        Copy-Item -LiteralPath (Join-Path $projectRoot 'src/Nepply/Resources/Licenses/DotNet-MIT.txt') -Destination (Join-Path $packageOutput 'LICENSE.TXT') -Force
-        $copied.Add('LICENSE.TXT'); $hasLicense = $true
-    }
     $isWindowsSdk = $packageKey -eq 'Microsoft.Windows.SDK.NET.Ref/10.0.19041.57'
     if ($isWindowsSdk) {
         $sdkLicense = Join-Path $projectRoot 'src/Nepply/Resources/Licenses/Windows-SDK-License.rtf'

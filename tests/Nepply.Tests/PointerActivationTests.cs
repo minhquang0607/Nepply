@@ -83,5 +83,29 @@ internal static class PointerActivationTests
         check("Góc thanh tác vụ nằm cạnh mép trái", Nepply.Modules.Panel.EdgeHitTest.BesideEdge(Nepply.Models.EdgePosition.Left, 2, 1060, 0, 0, 1920, 1040, 16));
         check("Giữa thanh tác vụ không nằm cạnh mép trái", !Nepply.Modules.Panel.EdgeHitTest.BesideEdge(Nepply.Models.EdgePosition.Left, 400, 1060, 0, 0, 1920, 1040, 16));
         check("Góc thanh tác vụ nằm cạnh mép phải", Nepply.Modules.Panel.EdgeHitTest.BesideEdge(Nepply.Models.EdgePosition.Right, 1919, 1060, 0, 0, 1920, 1040, 16));
+
+        gate = new();
+        gate.Update(visible, true, false, false, false, 0, 120);
+        gate.Update(visible, true, true, true, false, 100, 120);
+        gate.Update(visible, false, false, false, false, 150, 120, sharedEdgeOvershoot: true);
+        gate.Update(visible, true, true, true, false, 350, 120);
+        check("Shared-edge brief overshoot preserves activation eligibility", gate.Update(visible, true, true, true, false, 480, 120));
+
+        gate = new();
+        gate.Update(visible, true, false, false, false, 0, 120);
+        gate.Update(visible, true, true, true, false, 100, 120);
+        gate.Update(visible, false, false, false, false, 500, 120, sharedEdgeOvershoot: true);
+        gate.Update(visible, true, true, true, false, 550, 120);
+        check("Shared-edge overshoot past grace window disarms", !gate.Update(visible, true, true, true, false, 700, 120));
+
+        gate = new();
+        gate.Update(visible, false, false, false, false, 0, 120, sharedEdgeOvershoot: true);
+        gate.Update(visible, true, true, true, false, 50, 120);
+        check("Shared-edge cross-in from adjacent display still never opens panel", !gate.Update(visible, true, true, true, false, 250, 120));
+
+        check("Shared-edge overshoot bounds match active edge",
+            Nepply.Modules.Panel.EdgeHitTest.WithinSharedEdgeOvershoot(Nepply.Models.EdgePosition.Left, -5, 500, 0, 0, 1920, 1080, 10)
+            && !Nepply.Modules.Panel.EdgeHitTest.WithinSharedEdgeOvershoot(Nepply.Models.EdgePosition.Left, -15, 500, 0, 0, 1920, 1080, 10)
+            && Nepply.Modules.Panel.EdgeHitTest.WithinSharedEdgeOvershoot(Nepply.Models.EdgePosition.Right, 1925, 500, 0, 0, 1920, 1080, 10));
     }
 }

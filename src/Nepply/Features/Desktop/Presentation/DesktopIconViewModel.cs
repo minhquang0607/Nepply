@@ -13,8 +13,10 @@ public sealed class DesktopIconViewModel : INotifyPropertyChanged
     private IReadOnlyList<DesktopIcon> _all = [];
     private IReadOnlyList<DesktopIcon>? _rankedSnapshot;
     private string[] _rankedOrder = [];
+    private string[] _rankedPinned = [];
     private readonly Dictionary<string, int> _ranks = new(StringComparer.OrdinalIgnoreCase);
     private string _search = "";
+    private DesktopItemCategory _category = DesktopItemCategory.All;
     private bool _loading = true;
     private bool _scanning;
     public bool IsScanning => _scanning;
@@ -43,15 +45,37 @@ public sealed class DesktopIconViewModel : INotifyPropertyChanged
     private readonly DesktopIconCollection _icons = new();
     public ObservableCollection<DesktopIcon> Icons => _icons;
     public string SearchQuery { get => _search; set { if (_search == value) return; _search = value; Changed(); Filter(); } }
+    public DesktopItemCategory Category
+    {
+        get => _category;
+        set
+        {
+            if (_category == value) return;
+            _category = value;
+            Changed();
+            Changed(nameof(HasCategoryFilter));
+            Changed(nameof(IsAllSelected));
+            Changed(nameof(IsAppsSelected));
+            Changed(nameof(IsFoldersSelected));
+            Changed(nameof(IsFilesSelected));
+            Filter();
+        }
+    }
+    public bool IsAllSelected => _category == DesktopItemCategory.All;
+    public bool IsAppsSelected => _category == DesktopItemCategory.Apps;
+    public bool IsFoldersSelected => _category == DesktopItemCategory.Folders;
+    public bool IsFilesSelected => _category == DesktopItemCategory.Files;
+    public bool HasCategoryFilter => _category != DesktopItemCategory.All;
     public bool IsLoading { get => _loading; private set { _loading = value; Changed(); Changed(nameof(IsEmpty)); } }
     private string? _scanError;
     public string? ScanError { get => _scanError == null ? null : LocalizationService.Get(_scanError); private set => _scanError = value; }
     public bool HasScanError => ScanError != null;
     public bool IsEmpty => !IsLoading && !HasScanError && Icons.Count == 0;
     public bool HasSearch => !string.IsNullOrWhiteSpace(_search);
-    public string CountText => string.Format(LocalizationService.Get("Items"), HasSearch ? $"{Icons.Count} / {_all.Count}" : Icons.Count.ToString());
-    public string EmptyTitle => LocalizationService.Get(HasSearch ? "NoResults" : "EmptyDesktop");
-    public string EmptyHint => LocalizationService.Get(HasSearch ? "SearchHint" : "EmptyHint");
+    public bool HasActiveFilter => HasSearch || HasCategoryFilter;
+    public string CountText => LocalizationService.Render(UserMessage.FromKey("Items", HasActiveFilter ? $"{Icons.Count} / {_all.Count}" : Icons.Count.ToString()));
+    public string EmptyTitle => LocalizationService.Get(HasActiveFilter ? "NoResults" : "EmptyDesktop");
+    public string EmptyHint => LocalizationService.Get(HasSearch ? "SearchHint" : HasCategoryFilter ? "FilterEmptyHint" : "EmptyHint");
     private void LanguageChanged()
     {
         Changed(nameof(ScanCaption)); Changed(nameof(CountText)); Changed(nameof(EmptyTitle)); Changed(nameof(EmptyHint)); Changed(nameof(ScanError));
@@ -79,7 +103,8 @@ public sealed class DesktopIconViewModel : INotifyPropertyChanged
             previous.Service.ScanStateChanged -= previous.StateHandler;
         }
         _all = []; SelectedIcon = null; Icons.Clear(); ScanError = null;
-        _rankedSnapshot = null; _rankedOrder = []; _ranks.Clear();
+        _category = DesktopItemCategory.All;
+        _rankedSnapshot = null; _rankedOrder = []; _rankedPinned = []; _ranks.Clear();
         SetScanning(false);
         IsLoading = true; Changed(nameof(HasScanError)); Changed(nameof(ScanError)); Changed(nameof(CountText));
     }
@@ -111,8 +136,19 @@ public sealed class DesktopIconViewModel : INotifyPropertyChanged
         // Collection replacements can clear the ListBox selection through its
         // two-way binding. Capture identity before touching the collection.
         string? selectedPath = SelectedIcon?.Path;
+        SynchronizePinFlags();
         var words = SearchText.Words(_search);
-        var result = Ordered().Where(i => SearchText.Matches(i.Name, words)).ToArray();
+        IEnumerable<DesktopIcon> candidates = Ordered();
+        if (_category != DesktopItemCategory.All)
+            candidates = candidates.Where(i => i.Category == _category);
+        DesktopIcon[] result = words.Length == 0
+            ? candidates.ToArray()
+            : candidates
+                .Select(icon => (Icon: icon, Score: SearchText.Score(icon.Name, words)))
+                .Where(entry => entry.Score > 0)
+                .OrderByDescending(entry => entry.Score)
+                .Select(entry => entry.Icon)
+                .ToArray();
         bool moved = false;
         if (movedPath != null && result.Length == Icons.Count)
         {
@@ -140,16 +176,48 @@ public sealed class DesktopIconViewModel : INotifyPropertyChanged
         SelectedIcon = selectedPath == null ? null : result.FirstOrDefault(i =>
             string.Equals(i.Path, selectedPath, StringComparison.OrdinalIgnoreCase));
         Changed(nameof(IsEmpty)); Changed(nameof(CountText));
-        Changed(nameof(HasSearch)); Changed(nameof(EmptyTitle)); Changed(nameof(EmptyHint));
+        Changed(nameof(HasSearch)); Changed(nameof(HasActiveFilter));
+        Changed(nameof(EmptyTitle)); Changed(nameof(EmptyHint));
+    }
+    private void SynchronizePinFlags()
+    {
+        var pinned = (_settings?.PinnedPaths ?? []).Where(p => !string.IsNullOrWhiteSpace(p)).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        foreach (var icon in _all) icon.IsPinned = pinned.Contains(icon.Path);
+    }
+    public bool TogglePin(string path)
+    {
+        if (_settings == null || string.IsNullOrWhiteSpace(path)) return false;
+        var list = (_settings.PinnedPaths ?? [])
+            .Where(p => !string.IsNullOrWhiteSpace(p))
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .ToList();
+        int existing = list.FindIndex(p => string.Equals(p, path, StringComparison.OrdinalIgnoreCase));
+        if (existing >= 0)
+        {
+            list.RemoveAt(existing);
+        }
+        else
+        {
+            if (list.Count >= AppSettings.MaximumPinnedItems) return false;
+            list.Add(path);
+        }
+        _settings.PinnedPaths = list.ToArray();
+        Filter();
+        return true;
     }
     public void RefreshOrder() => Filter();
     public event PropertyChangedEventHandler? PropertyChanged;
     private IEnumerable<DesktopIcon> Ordered()
     {
+        var pinned = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
+        foreach (var path in (_settings?.PinnedPaths ?? []).Where(p => !string.IsNullOrWhiteSpace(p)))
+            pinned.TryAdd(path, pinned.Count);
         var order = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
-        foreach (var path in _settings?.IconOrder ?? [])
-            if (!string.IsNullOrWhiteSpace(path)) order.TryAdd(path, order.Count);
-        return _all.OrderBy(i => order.GetValueOrDefault(i.Path, int.MaxValue));
+        foreach (var path in (_settings?.IconOrder ?? []).Where(p => !string.IsNullOrWhiteSpace(p)))
+            order.TryAdd(path, order.Count);
+        return _all
+            .OrderBy(i => pinned.ContainsKey(i.Path) ? 0 : 1)
+            .ThenBy(i => order.TryGetValue(i.Path, out int rank) ? rank : pinned.TryGetValue(i.Path, out int pinRank) ? pinRank : int.MaxValue);
     }
     public bool Reorder(string source, string target, bool after = false)
     {
@@ -172,14 +240,21 @@ public sealed class DesktopIconViewModel : INotifyPropertyChanged
     {
         if (_settings == null || string.Equals(source, target, StringComparison.OrdinalIgnoreCase)) return false;
         var order = _settings.IconOrder ?? [];
+        var pinned = _settings.PinnedPaths ?? [];
+        bool sourcePinned = pinned.Contains(source, StringComparer.OrdinalIgnoreCase);
+        bool targetPinned = pinned.Contains(target, StringComparer.OrdinalIgnoreCase);
+        if (sourcePinned != targetPinned) return false;
         // DragOver fires repeatedly. Sort only when the desktop snapshot or saved
         // order changes; also detect in-place edits of the settings array.
-        if (!ReferenceEquals(_rankedSnapshot, _all) || !_rankedOrder.SequenceEqual(order, StringComparer.OrdinalIgnoreCase))
+        if (!ReferenceEquals(_rankedSnapshot, _all)
+            || !_rankedOrder.SequenceEqual(order, StringComparer.OrdinalIgnoreCase)
+            || !_rankedPinned.SequenceEqual(pinned, StringComparer.OrdinalIgnoreCase))
         {
             _ranks.Clear();
             int index = 0;
             foreach (var icon in Ordered()) _ranks.TryAdd(icon.Path, index++);
             _rankedOrder = order.ToArray();
+            _rankedPinned = pinned.ToArray();
             _rankedSnapshot = _all;
         }
         if (!_ranks.TryGetValue(source, out int sourceIndex) || !_ranks.TryGetValue(target, out int targetIndex)) return false;
@@ -191,6 +266,8 @@ public sealed class DesktopIconViewModel : INotifyPropertyChanged
     {
         ordered = []; sourceIndex = -1; insertion = -1;
         if (_settings == null || string.Equals(source, target, StringComparison.OrdinalIgnoreCase)) return false;
+        var pinned = _settings.PinnedPaths ?? [];
+        if (pinned.Contains(source, StringComparer.OrdinalIgnoreCase) != pinned.Contains(target, StringComparer.OrdinalIgnoreCase)) return false;
         ordered = Ordered().Select(i => i.Path).ToList();
         sourceIndex = ordered.FindIndex(path => string.Equals(path, source, StringComparison.OrdinalIgnoreCase));
         int targetIndex = ordered.FindIndex(path => string.Equals(path, target, StringComparison.OrdinalIgnoreCase));
@@ -199,5 +276,5 @@ public sealed class DesktopIconViewModel : INotifyPropertyChanged
         if (sourceIndex < insertion) insertion--;
         return insertion != sourceIndex;
     }
-    private void Changed([CallerMemberName] string? name = null) => PropertyChanged?.Invoke(this, new(name));
+    private void Changed([CallerMemberName] string? name = null) => PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(name));
 }

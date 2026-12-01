@@ -8,7 +8,13 @@
      <TextBlock x:Name="LaunchNoticeText" TextWrapping="Wrap" FontSize="12" AutomationProperties.LiveSetting="Polite"/>
     </DockPanel>
    </Border>
-   <DockPanel Margin="2,6,2,6"><TextBlock Text="{Binding ScanCaption}" FontSize="10" FontWeight="SemiBold" Foreground="{DynamicResource MutedBrush}" AutomationProperties.LiveSetting="Polite"/><TextBlock Text="{Binding CountText}" HorizontalAlignment="Right" Style="{StaticResource Caption}"/></DockPanel>
+   <DockPanel Margin="2,6,2,5"><TextBlock Text="{Binding ScanCaption}" FontSize="10" FontWeight="SemiBold" Foreground="{DynamicResource MutedBrush}" AutomationProperties.LiveSetting="Polite"/><TextBlock Text="{Binding CountText}" HorizontalAlignment="Right" Style="{StaticResource Caption}"/></DockPanel>
+   <WrapPanel x:Name="FilterChipBar" Margin="0,0,0,4">
+    <ToggleButton x:Name="FilterAllChip" Style="{StaticResource FilterChipToggle}" Content="{DynamicResource Loc.FilterAll}" IsChecked="{Binding IsAllSelected, Mode=OneWay}" Click="FilterAll_Click" AutomationProperties.Name="{DynamicResource Loc.FilterAll}"/>
+    <ToggleButton x:Name="FilterAppsChip" Style="{StaticResource FilterChipToggle}" Content="{DynamicResource Loc.FilterApps}" IsChecked="{Binding IsAppsSelected, Mode=OneWay}" Click="FilterApps_Click" AutomationProperties.Name="{DynamicResource Loc.FilterApps}"/>
+    <ToggleButton x:Name="FilterFoldersChip" Style="{StaticResource FilterChipToggle}" Content="{DynamicResource Loc.FilterFolders}" IsChecked="{Binding IsFoldersSelected, Mode=OneWay}" Click="FilterFolders_Click" AutomationProperties.Name="{DynamicResource Loc.FilterFolders}"/>
+    <ToggleButton x:Name="FilterFilesChip" Style="{StaticResource FilterChipToggle}" Margin="0" Content="{DynamicResource Loc.FilterFiles}" IsChecked="{Binding IsFilesSelected, Mode=OneWay}" Click="FilterFiles_Click" AutomationProperties.Name="{DynamicResource Loc.FilterFiles}"/>
+   </WrapPanel>
    <Border CornerRadius="10" Background="{DynamicResource AccentWashBrush}" Padding="10" Margin="0,0,0,8" Visibility="{Binding HasScanError, Converter={StaticResource BoolToVis}}">
     <DockPanel><Button Content="{DynamicResource Loc.DesktopRetry}" DockPanel.Dock="Right" Margin="8,0,0,0" VerticalAlignment="Center" Click="RetryScan_Click" IsEnabled="{Binding CanRefresh}" AutomationProperties.Name="{DynamicResource Loc.DesktopRetryHelp}"/><TextBlock Text="{Binding ScanError}" TextWrapping="Wrap" VerticalAlignment="Center" AutomationProperties.LiveSetting="Polite"/></DockPanel>
    </Border>
@@ -45,6 +51,9 @@
       <TextBlock Text="&#xE8A5;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="24" Foreground="{DynamicResource MutedBrush}" HorizontalAlignment="Center" VerticalAlignment="Center" IsHitTestVisible="False">
        <TextBlock.Style><Style TargetType="TextBlock"><Setter Property="Visibility" Value="Collapsed"/><Style.Triggers><DataTrigger Binding="{Binding Icon}" Value="{x:Null}"><Setter Property="Visibility" Value="Visible"/></DataTrigger></Style.Triggers></Style></TextBlock.Style>
       </TextBlock>
+      <Border Width="14" Height="14" CornerRadius="7" Background="{DynamicResource IslandBrush}" BorderBrush="{DynamicResource AccentBrush}" BorderThickness="0.6" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,-2,-2,0" Visibility="{Binding IsPinned, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False" ToolTip="{DynamicResource Loc.PinnedItemStatus}">
+       <TextBlock Text="&#xE718;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="8" Foreground="{DynamicResource AccentBrush}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+      </Border>
      </Grid>
      <TextBlock Text="{Binding Name}" FontSize="11" TextAlignment="Center" TextWrapping="Wrap" TextTrimming="CharacterEllipsis" MaxHeight="30" MinHeight="30" LineHeight="15"/>
     </StackPanel>

@@ -16,7 +16,7 @@ internal static class DesktopSnapshot
     }
 
     private static bool Same(DesktopIcon a, DesktopIcon b) =>
-        a.Path == b.Path && a.Name == b.Name && a.IsSystemIcon == b.IsSystemIcon
+        a.Path == b.Path && a.Name == b.Name && a.IsSystemIcon == b.IsSystemIcon && a.IsDirectory == b.IsDirectory
         && a.SourcePaths.SequenceEqual(b.SourcePaths, StringComparer.Ordinal)
         && SameImage(a.Icon, b.Icon);
 

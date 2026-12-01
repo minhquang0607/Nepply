@@ -25,7 +25,7 @@ flowchart LR
     end
 
     subgraph SH["Nepply.exe --sensor-host"]
-        LHM["LibreHardwareMonitor\n(tái sử dụng, 10 phút chờ khi ẩn /\n11 phút tự tắt host)"]
+        UMH["UserModeHardwareProvider\n(DXCore + PDH + PowerProf + ADL/NVML,\n60 giây chờ khi ẩn / 2 phút tự tắt host)"]
     end
 
     subgraph GD["Nepply.DesktopGuardian.exe"]
@@ -36,7 +36,7 @@ flowchart LR
     LEASE[("%LOCALAPPDATA%\\Nepply\\\ndesktop-visibility.lease")]
 
     DIS -- "Named pipe (giới hạn JSON + PNG,\nhạn 25–30 giây)" --> Scan
-    HMS -- "Named pipe (đọc theo yêu cầu\nkhi mở panel/preview)" --> LHM
+    HMS -- "Named pipe (đọc theo yêu cầu\nkhi mở panel/preview)" --> UMH
     DIS -- "Named pipe (1 byte Arm / Restore,\nchỉ bản Setup & portable)" --> Guard
     DIS -- "Ghi trước khi ẩn /\nxóa sau khi khôi phục" --> LEASE
     DIS -- "Bật tắt 0x7402 (Setup/portable)\nhoặc ShowWindow (Store)" --> EXP
@@ -44,9 +44,9 @@ flowchart LR
     Guard -. "Xóa lease đã hoàn tất" .-> LEASE
 ```
 
-- **`Nepply.exe` (tiến trình UI):** Chạy giao diện WPF, Cài đặt, khay hệ thống, polling con trỏ ở cạnh, hotkey và kiểm tra cập nhật. Không nạp Shell extension bên thứ ba khi quét nền và không nạp `LibreHardwareMonitorLib` trong tiến trình giao diện.
+- **`Nepply.exe` (tiến trình UI):** Chạy giao diện WPF, Cài đặt, khay hệ thống, polling con trỏ ở cạnh, hotkey và kiểm tra cập nhật. Không nạp Shell extension bên thứ ba khi quét nền và không nạp DLL đồ họa hãng (`atiadlxx.dll` / `nvml.dll`) trong tiến trình giao diện.
 - **`Nepply.exe --desktop-host` (`DesktopScanProcess`):** Tiến trình con sống ngắn cho mỗi lượt quét Desktop đầy đủ hoặc từng phần. Một Shell extension lỗi bị cô lập trong lượt quét đó; mục đơn lẻ bị lỗi được bỏ qua và ghi log thay vì làm hỏng cả danh sách.
-- **`Nepply.exe --sensor-host` (`SensorProcessProvider`):** Tiến trình đọc cảm biến phần cứng. Được khởi động sẵn khi con trỏ tiến gần cạnh màn hình; khi bật `SuspendMonitorWhenHidden`, `HardwareMonitorService` giải phóng provider sau 10 phút panel ẩn (`DefaultHiddenProviderGraceMs`), và chính tiến trình host tự thoát sau 11 phút không có lệnh trên pipe (`HostIdleLimit`).
+- **`Nepply.exe --sensor-host` (`SensorProcessProvider` + `UserModeHardwareProvider`):** Tiến trình đọc cảm biến phần cứng 100% user-mode (`DXCore` + `PDH` + `PowerProf` + `System32` `atiadlxx.dll` / `nvml.dll`, không dùng `LibreHardwareMonitorLib` hay driver Ring-0). Được khởi động sẵn khi con trỏ tiến gần cạnh màn hình; khi bật `SuspendMonitorWhenHidden`, `HardwareMonitorService` giải phóng provider sau 60 giây panel ẩn (`DefaultHiddenProviderGraceMs`), và chính tiến trình host tự thoát sau 2 phút không có lệnh trên pipe (`HostIdleLimit`).
 - **`Nepply.DesktopGuardian.exe` (`GuardedDesktopVisibility`, chỉ bản Setup và portable):** Tiến trình phụ không WPF, chỉ chạy trong lúc Nepply đang ẩn icon Desktop. Xác thực tiến trình chủ theo PID, `StartTime` (UTC ticks) và session ID, giữ khóa liên tiến trình `DesktopGuardianFence`, và chờ lệnh `Restore` hoặc chờ tiến trình chủ kết thúc.
 - **`Nepply.exe --restore-desktop` (`App.xaml.cs`):** Chế độ khôi phục ngắn hạn do Inno Setup gọi trước khi nâng cấp hoặc gỡ cài đặt để hiện lại icon Desktop từ `desktop-visibility.lease` dưới khóa `DesktopGuardianFence`.
 

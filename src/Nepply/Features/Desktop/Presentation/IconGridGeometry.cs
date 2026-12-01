@@ -21,7 +21,8 @@ internal readonly record struct IconGridGeometry(int Columns, double TileWidth, 
     {
         if (!double.IsFinite(width) || !double.IsFinite(height) || width < 0 || height < 0) throw new ArgumentOutOfRangeException(nameof(width));
         columns = Math.Clamp(columns, 1, GridCapacity.MaximumColumns); rows = Math.Clamp(rows, 1, GridCapacity.MaximumRows);
-        return new(columns, Math.Max(.01, width / columns), Math.Max(.01, height / rows), 0, 0);
+        double tileHeight = height / rows >= 1 ? Math.Floor(height / rows * 8d) / 8d : Math.Max(.01, height / rows);
+        return new(columns, Math.Max(.01, width / columns), tileHeight, 0, 0);
     }
 
     internal static IconGridGeometry Fit(double width, double height, int columns, int rows)

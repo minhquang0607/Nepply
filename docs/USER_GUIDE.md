@@ -43,7 +43,7 @@ Mọi phím tắt đổi được trong **Cài đặt → Phím tắt**. Bấm v
 
 ## Mở mục Desktop và chỉnh lưới
 
-File gốc vẫn ở vị trí cũ trên Desktop. Nhập tên để lọc, chọn mục để mở theo chế độ nhấp đã cấu hình, hoặc nhấp chuột phải để dùng menu Windows. Các thao tác xóa/đổi tên trong menu đó tác động lên mục thật, không phải bản sao.
+File gốc vẫn ở vị trí cũ trên Desktop. Khi panel đang mở, bạn có thể gõ chữ trực tiếp để tìm ngay (hỗ trợ cả bộ gõ tiếng Việt/CJK, từ viết tắt và sai lệch 1 ký tự), nhấn **Enter** để mở kết quả đầu tiên, lọc nhanh theo 4 nhóm (**Tất cả · Ứng dụng · Thư mục · Tệp**), nhấn **Ctrl + P** trên mục đang chọn để ghim lên đầu lưới, kéo tệp ra ứng dụng bên ngoài (chỉ sao chép/liên kết an toàn, không di chuyển tệp gốc), hoặc nhấp chuột phải để dùng menu Windows. Các thao tác xóa/đổi tên trong menu chuột phải tác động lên mục thật, không phải bản sao.
 
 Trong **Cài đặt**, dùng bảng chấm tròn để chọn số **cột × hàng**:
 
@@ -91,7 +91,7 @@ Bộ cài có sẵn ô **Khởi động cùng Windows** ở lần cài đầu; b
 
 ## Cập nhật
 
-Mở **Cài đặt → Ứng dụng → Kiểm tra cập nhật** để chủ động kiểm tra. Khi có bản phù hợp, cửa sổ cập nhật hiển thị phiên bản và tóm tắt những gì thay đổi so với bản bạn đang dùng, theo ngôn ngữ của Nepply, để bạn quyết định cập nhật hay để sau. Với **Tự kiểm tra cập nhật mỗi ngày**, Nepply báo ở khay hệ thống khi có bản mới; tùy chọn này mặc định bật, tắt được ở cùng trang và không tự tải bản cập nhật. Nếu hai lần kiểm tra liên tiếp thất bại dù máy có mạng, Nepply báo một lần ở khay; bấm vào để mở Cài đặt và kiểm tra lại.
+Mở **Cài đặt → Ứng dụng → Kiểm tra cập nhật** để chủ động kiểm tra. Khi có bản phù hợp, cửa sổ cập nhật hiển thị phiên bản và tóm tắt những gì thay đổi so với bản bạn đang dùng, theo ngôn ngữ của Nepply, để bạn quyết định cập nhật hay để sau. Với **Tự kiểm tra cập nhật mỗi ngày**, Nepply báo ở khay hệ thống khi có bản mới; tùy chọn này mặc định tắt (chỉ hoạt động sau khi bạn hoàn tất màn chào và chủ động bật), tắt lại được ở cùng trang và không tự tải bản cập nhật. Nếu hai lần kiểm tra liên tiếp thất bại dù máy có mạng, Nepply báo một lần ở khay; bấm vào để mở Cài đặt và kiểm tra lại.
 
 **Giới hạn hiện tại:** tự cài cập nhật EXE chưa được bật cho phát hành vì chưa hoàn tất cấu hình ký số và nghiệm thu. Portable chưa tự thay thế file ứng dụng. Khi đó cửa sổ cập nhật có nút **Mở trang tải** dẫn tới trang phát hành chính thức để bạn tự tải bộ cài mới. Không coi bản build thử là kênh cập nhật chính thức; xem [Releases](https://github.com/minhquang0607/Nepply/releases) khi bản tải được công bố.
 

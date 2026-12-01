@@ -60,6 +60,8 @@ public sealed class AppSettings
     public bool ShowNetwork { get; set; } = true;
     public string[] WidgetOrder { get; set; } = ["summary", "gpus", "network"];
     public string[] IconOrder { get; set; } = [];
+    public const int MaximumPinnedItems = 24;
+    public string[] PinnedPaths { get; set; } = [];
     public int SummaryColumns { get; set; }
     public int GpuColumns { get; set; }
     public int IconTileShape { get; set; }
@@ -104,6 +106,7 @@ public sealed class AppSettings
         if (!Enum.IsDefined(Motion)) Motion = MotionMode.Smooth;
         WidgetOrder = (WidgetOrder ?? []).Where(x => x is "summary" or "gpus" or "network").Concat(new[] { "summary", "gpus", "network" }).Distinct().ToArray();
         IconOrder = (IconOrder ?? []).Where(x => !string.IsNullOrWhiteSpace(x)).Distinct(StringComparer.OrdinalIgnoreCase).Take(10000).ToArray();
+        PinnedPaths = (PinnedPaths ?? []).Where(x => !string.IsNullOrWhiteSpace(x)).Distinct(StringComparer.OrdinalIgnoreCase).Take(MaximumPinnedItems).ToArray();
         if (LayoutVersion < 1) { if (PanelHeight == 520) PanelHeight = 320; LayoutVersion = 1; }
         PanelHeight = Math.Clamp(PanelHeight, 240, 600);
         TopPanelWidth = Math.Clamp(TopPanelWidth, 720, 3200);
@@ -121,7 +124,7 @@ public sealed class AppSettings
         if (!Services.ThemeService.Palettes.ContainsKey(Accent ?? "")) Accent = "Champagne";
         if (!IsHexColor(CustomAccent)) CustomAccent = "#D9BC8B";
         if (!Enum.IsDefined(GpuDisplay)) GpuDisplay = GpuDisplayMode.All;
-        // Device identifiers come from Windows/LibreHardwareMonitor and are short. An
+        // Device identifiers come from Windows DXCore / NetworkInterface and are short. An
         // oversized value (e.g. a hand-edited file) falls back to automatic selection
         // instead of being rejected by the sensor helper on every read.
         IntegratedGpuIdentifier = ValidIdentifier(IntegratedGpuIdentifier);
@@ -134,7 +137,7 @@ public sealed class AppSettings
         Shortcuts = ShortcutBindings.Normalize(this);
     }
     public static bool IsHexColor(string? color) => color is { Length: 7 } && color[0] == '#' && color.AsSpan(1).ToArray().All(Uri.IsHexDigit);
-    public AppSettings Clone() { var copy = (AppSettings)MemberwiseClone(); copy.WidgetOrder = (string[])WidgetOrder.Clone(); copy.IconOrder = (string[])IconOrder.Clone(); copy.Shortcuts = (string[])Shortcuts.Clone(); return copy; }
+    public AppSettings Clone() { var copy = (AppSettings)MemberwiseClone(); copy.WidgetOrder = (string[])WidgetOrder.Clone(); copy.IconOrder = (string[])IconOrder.Clone(); copy.PinnedPaths = (string[])PinnedPaths.Clone(); copy.Shortcuts = (string[])Shortcuts.Clone(); return copy; }
     public void CopyFrom(AppSettings source)
     {
         foreach (var property in typeof(AppSettings).GetProperties().Where(p => p.CanWrite))

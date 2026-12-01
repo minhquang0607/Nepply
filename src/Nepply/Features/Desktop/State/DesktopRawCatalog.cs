@@ -21,6 +21,7 @@ internal static class DesktopRawCatalog
                 Path = item.Path,
                 Name = item.Name,
                 IsSystemIcon = item.IsSystemIcon,
+                IsDirectory = item.IsDirectory,
                 GroupIdentity = item.GroupIdentity,
                 SourcePaths = item.SourcePaths
             };
@@ -56,6 +57,7 @@ internal static class DesktopRawCatalog
                 Path = first.Path,
                 Icon = first.Icon,
                 IsSystemIcon = first.IsSystemIcon,
+                IsDirectory = first.IsDirectory,
                 SourcePaths = group.Select(i => i.Path).Distinct(StringComparer.OrdinalIgnoreCase).ToArray()
             };
         }).ToList();

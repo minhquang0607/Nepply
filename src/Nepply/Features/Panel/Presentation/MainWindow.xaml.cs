@@ -595,9 +595,11 @@ public partial class MainWindow : Window
         int releaseZone = zone + (int)Math.Ceiling(12 * _screen.Scale);
         bool besideEdge = !insideMonitor && _screen.OnMonitor(point.X, point.Y) && EdgeHitTest.BesideEdge(_settings.EdgePosition,
             point.X, point.Y, _screen.Left, _screen.Top, _screen.Right, _screen.Bottom, releaseZone);
+        bool sharedEdgeOvershoot = !insideMonitor && !besideEdge && EdgeHitTest.WithinSharedEdgeOvershoot(_settings.EdgePosition,
+            point.X, point.Y, _screen.Left, _screen.Top, _screen.Right, _screen.Bottom, (int)Math.Ceiling(10 * _screen.Scale));
         if (_edgeGate.Update(context, insideMonitor, InZone(point, zone), InZone(point, releaseZone),
             _animation.IsVisible || _animation.IsAnimating || _suppress > 0,
-            Environment.TickCount64, _settings.TriggerDelayMs, besideEdge))
+            Environment.TickCount64, _settings.TriggerDelayMs, besideEdge, sharedEdgeOvershoot))
         {
             var current = ReadPointerContext();
             if (PointerActivationGate.CanCommit(point, current, current is { } latest && InZone(latest, zone))) ShowPanel();
@@ -675,10 +677,26 @@ public partial class MainWindow : Window
             if (IconPanelView.ClearFocusedSearch()) { e.Handled = true; return; }
             if (DesktopSearchEditor.Visibility == Visibility.Visible && DesktopSearchBox.Text.Length == 0)
             { DesktopSearchButton.Focus(); SetDesktopSearchExpanded(false); e.Handled = true; return; }
+            if (IconPanelView.ResetCategoryFilter()) { e.Handled = true; return; }
         }
         if (escape) { HidePanel(); e.Handled = true; return; }
         if (ShortcutInput.Matches(_settings, ShortcutAction.FocusSearch, pressed)) { IconPanelView.FocusSearch(); e.Handled = true; return; }
         if (ShortcutInput.Matches(_settings, ShortcutAction.RefreshDesktop, pressed)) { RefreshIcons(); e.Handled = true; }
+    }
+    private void Window_TextInput(object sender, TextCompositionEventArgs e)
+    {
+        if (_cleaned || _editingLayout || _openingSettings || _settingsWindow != null || _layoutDecision != null) return;
+        if (DesktopSearchHasFocus || e.OriginalSource is TextBox) return;
+        if ((Keyboard.Modifiers & (ModifierKeys.Control | ModifierKeys.Alt | ModifierKeys.Windows)) != 0) return;
+        if (string.IsNullOrEmpty(e.Text) || char.IsControl(e.Text[0])) return;
+        if (e.Text == " " && Keyboard.FocusedElement is System.Windows.Controls.Primitives.ButtonBase or ListBoxItem) return;
+        _keyboardInteraction = true;
+        _hideTimer.Stop();
+        SetDesktopSearchExpanded(true);
+        DesktopSearchBox.Focus();
+        DesktopSearchBox.Text += e.Text;
+        DesktopSearchBox.CaretIndex = DesktopSearchBox.Text.Length;
+        e.Handled = true;
     }
     private void SaveLayout()
     {

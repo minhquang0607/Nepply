@@ -2286,5 +2286,11 @@
     "100% заполняет рабочую область выбранного экрана с отступами. Минимум сохраняет читаемость.",
     "100% remplit la zone de travail choisie, moins les marges. Le minimum préserve la lisibilité.",
     "100% คือพื้นที่ใช้งานของจอที่เลือกหักช่องว่างขอบ ขนาดขั้นต่ำช่วยให้อ่านง่าย"
-  ]
+  ],
+  "FilterAll": ["Tất cả","All","すべて","Alle","全部","Все","Tout","ทั้งหมด"],
+  "FilterApps": ["Ứng dụng","Apps","アプリ","Apps","应用","Приложения","Applications","แอป"],
+  "FilterFolders": ["Thư mục","Folders","フォルダー","Ordner","文件夹","Папки","Dossiers","โฟลเดอร์"],
+  "FilterFiles": ["Tệp","Files","ファイル","Dateien","文件","Файлы","Fichiers","ไฟล์"],
+  "FilterEmptyHint": ["Chọn nhóm khác hoặc chuyển về Tất cả.","Choose another group or switch back to All.","別のグループを選ぶか「すべて」に戻してください。","Wählen Sie eine andere Gruppe oder wechseln Sie zu „Alle“.","请选择其他分组或切换回“全部”。","Выберите другую группу или вернитесь ко «Все».","Choisissez un autre groupe ou revenez à Tout.","เลือกกลุ่มอื่นหรือสลับกลับเป็นทั้งหมด"],
+  "PinnedItemStatus": ["Đã ghim lên đầu","Pinned to top","先頭にピン留め済み","Oben angeheftet","已置顶","Закреплено сверху","Épinglé en haut","ปักหมุดไว้ด้านบน"]
 }
