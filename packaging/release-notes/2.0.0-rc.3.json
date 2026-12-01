@@ -7,9 +7,9 @@
       "Danh sách màn hình trong Cài đặt hiện tên màn hình Windows dễ đọc thay cho tên kỹ thuật như DISPLAY1, và chỉ gắn mã màn hình khi hai màn hình trùng tên.",
       "Danh sách mạng trong Cài đặt ẩn bớt card đang tắt, loopback và switch ảo nội bộ, đồng thời vẫn giữ các kết nối VPN đang hoạt động.",
       "Chỉnh sửa nội dung tệp trên Desktop không còn kích hoạt quét lại nền; hộp thoại báo lỗi lưu bố cục cũng gắn đúng cửa sổ panel.",
-      "Trình bảo vệ khôi phục Desktop gọn còn ~1,9 MiB nhờ NativeAOT, tạm dừng theo dõi cạnh khi khóa máy/tắt màn hình, bật EcoQoS khi ẩn và tương thích cấu trúc Desktop mới trên Windows 11 24H2–26H2.",
-      "Biểu tượng Desktop sắc nét trên màn hình 4K, hỗ trợ gõ chữ tìm ngay tương thích bộ gõ, xếp hạng từ viết tắt/sai 1 ký tự, ghim mục (Ctrl+P), 4 chip lọc nhóm và kéo tệp ra ứng dụng ngoài.",
-      "Theo dõi phần cứng chuyển hoàn toàn sang cơ chế user-mode của Windows (DXCore, PDH, PowerProf và ADL/NVML), không dùng driver nhân và thu gọn Setup.exe còn ~55,4 MiB."
+      "Bản cài nhỏ hơn hẳn: phần tự hiện lại icon Desktop khi Nepply gặp sự cố giờ chỉ khoảng 2 MB. Nepply nghỉ khi bạn khóa máy hoặc tắt màn hình, chạy nhẹ hơn khi panel đang ẩn, và nhận ra Desktop tốt hơn trên các bản Windows 11 mới.",
+      "Icon Desktop sắc nét hơn trên màn hình độ phân giải cao. Khi panel mở, cứ gõ là tìm (dùng được bộ gõ tiếng Việt), Enter mở kết quả đầu tiên. Ghim mục hay dùng lên đầu bằng Ctrl+P (đổi được trong Cài đặt → Phím tắt), lọc theo Ứng dụng, Thư mục, Tệp, và kéo tệp sang ứng dụng khác (chỉ sao chép).",
+      "Phần theo dõi CPU và GPU đọc số liệu bằng chức năng có sẵn của Windows và driver card đồ họa, không cài thêm driver nào; bộ cài còn khoảng 55 MB. Nếu trước đây bạn chọn riêng một GPU, hãy chọn lại trong Cài đặt → Theo dõi."
     ],
     "en": [
       "The bundled .NET runtime is now 10.0.15, with Microsoft's November 2026 security fixes.",
@@ -17,9 +17,9 @@
       "The display list in Settings shows readable Windows monitor names instead of technical codes like DISPLAY1, adding the display code only when names match.",
       "The network adapter list in Settings hides disabled, loopback and internal virtual adapters while keeping active VPN connections.",
       "Editing file contents on the Desktop no longer triggers a background rescan, and the layout save warning now attaches properly to the panel.",
-      "The Desktop recovery helper shrinks to ~1.9 MiB with NativeAOT, edge polling pauses while locked or display-off with EcoQoS enabled while hidden, and Windows 11 24H2–26H2 Desktop window layouts are supported.",
-      "Crisp 4K Desktop icons, IME-safe type-to-search with acronym and typo ranking, Ctrl+P item pinning, four category filter chips, and safe external drag-out.",
-      "Hardware monitoring now runs 100% in Windows user mode (DXCore, PDH, PowerProf and ADL/NVML) with zero kernel drivers, shrinking Setup.exe to ~55.4 MiB."
+      "A much smaller download: the helper that brings Desktop icons back if Nepply crashes is now about 2 MB. Nepply rests while the PC is locked or the screen is off, uses less power while the panel is hidden, and finds the Desktop more reliably on the newest Windows 11 builds.",
+      "Sharper Desktop icons on high-resolution screens. With the panel open, just type to search (input methods work too) and press Enter to open the top result. Pin favourite items with Ctrl+P (changeable in Settings → Shortcuts), filter by Apps, Folders or Files, and drag files into other apps (copied, never moved).",
+      "CPU and GPU monitoring now uses readings built into Windows and your graphics driver, with no extra driver installed; the installer is now about 55 MB. If you had picked a specific GPU before, choose it again in Settings → Monitor."
     ],
     "ja": [
       "同梱の .NET ランタイムを 10.0.15 に更新しました。Microsoft の 2026 年 11 月のセキュリティ修正を含みます。",
@@ -27,9 +27,9 @@
       "設定のディスプレイ一覧に DISPLAY1 などの技術的な名前ではなく分かりやすい Windows モニター名を表示し、同名がある場合のみ識別コードを追加します。",
       "設定のネットワーク アダプター一覧で無効・ループバック・内部仮想アダプターを非表示にし、使用中の VPN 接続は残すようにしました。",
       "デスクトップ上のファイル内容を編集してもバックグラウンドの再スキャンが発生しなくなり、レイアウト保存の警告ダイアログがパネルに正しく紐づくようになりました。",
-      "NativeAOT によりデスクトップ復元ヘルパーを約 1.9 MiB に小型化し、ロック中や画面オフ時の端の監視一時停止と非表示時の EcoQoS、Windows 11 24H2–26H2 のデスクトップ構成に対応しました。",
-      "4K 向けの高精細アイコン、IME 対応の直接入力検索（略称・1文字タイポ対応）、Ctrl+P でのピン留め、4つのカテゴリ チップ、外部アプリへの安全なドラッグに対応しました。",
-      "ハードウェア監視を Windows ユーザーモード（DXCore・PDH・PowerProf・ADL/NVML）に完全移行し、カーネル ドライバー不要で Setup.exe を約 55.4 MiB に縮小しました。"
+      "ダウンロードが大幅に小さくなりました。Nepply が異常終了したときにデスクトップのアイコンを元に戻す補助プログラムは約 2 MB になりました。PC のロック中や画面オフ中は動作を休止し、パネルを隠している間は省電力で動き、最新の Windows 11 でもデスクトップをより確実に認識します。",
+      "高解像度の画面でデスクトップのアイコンがより鮮明になりました。パネルを開いたらそのまま入力して検索でき（IME 対応）、Enter で先頭の結果を開けます。よく使う項目は Ctrl+P で先頭に固定でき（設定 → ショートカットで変更可能）、アプリ・フォルダー・ファイルで絞り込み、ファイルを他のアプリへドラッグできます（コピーのみ）。",
+      "CPU と GPU の監視は、Windows に組み込まれた情報とグラフィックス ドライバーを使うようになり、追加のドライバーはインストールしません。インストーラーは約 55 MB です。以前に特定の GPU を選んでいた場合は、設定 → モニターで選び直してください。"
     ],
     "de": [
       "Die mitgelieferte .NET-Laufzeit ist jetzt 10.0.15 mit den Sicherheitskorrekturen von Microsoft vom November 2026.",
@@ -37,9 +37,9 @@
       "Die Anzeigeliste in den Einstellungen zeigt lesbare Windows-Monitornamen statt technischer Kürzel wie DISPLAY1 und hängt den Code nur bei gleichen Namen an.",
       "Die Netzwerkadapter-Liste in den Einstellungen blendet deaktivierte, Loopback- und interne virtuelle Adapter aus, behält aber aktive VPN-Verbindungen bei.",
       "Das Bearbeiten von Dateiinhalten auf dem Desktop löst keinen Hintergrund-Scan mehr aus, und die Layout-Speicherwarnung wird korrekt am Panel angezeigt.",
-      "Der Desktop-Wiederherstellungshelfer schrumpft dank NativeAOT auf ca. 1,9 MiB, die Randüberwachung pausiert bei gesperrtem PC oder ausgeschaltetem Bildschirm mit EcoQoS im Hintergrund, und Windows 11 24H2–26H2 wird unterstützt.",
-      "Scharfe 4K-Symbole, IME-sichere Direktsuche mit Akronym- und Tippfehler-Ranking, Anheften per Strg+P, vier Kategorie-Filterchips und sicheres Herausziehen in externe Apps.",
-      "Die Hardwareüberwachung läuft nun zu 100 % im Windows-Benutzermodus (DXCore, PDH, PowerProf und ADL/NVML) ohne Kernel-Treiber und verkleinert Setup.exe auf ca. 55,4 MiB."
+      "Deutlich kleinerer Download: Der Helfer, der die Desktopsymbole nach einem Absturz von Nepply zurückbringt, ist jetzt nur noch etwa 2 MB groß. Nepply pausiert bei gesperrtem PC oder ausgeschaltetem Bildschirm, spart Strom bei ausgeblendetem Panel und erkennt den Desktop unter den neuesten Windows-11-Versionen zuverlässiger.",
+      "Schärfere Desktopsymbole auf hochauflösenden Bildschirmen. Bei geöffnetem Panel einfach lostippen (auch mit Eingabemethoden) und mit Enter das erste Ergebnis öffnen. Elemente mit Strg+P oben anheften (änderbar unter Einstellungen → Tastenkürzel), nach Apps, Ordnern oder Dateien filtern und Dateien in andere Apps ziehen (nur Kopie).",
+      "Die CPU- und GPU-Überwachung nutzt jetzt in Windows eingebaute Messwerte und Ihren Grafiktreiber, ohne zusätzlichen Treiber; der Installer ist nun etwa 55 MB groß. Wenn Sie zuvor eine bestimmte GPU gewählt hatten, wählen Sie sie unter Einstellungen → Überwachung erneut."
     ],
     "zh": [
       "内置的 .NET 运行时已更新到 10.0.15，包含 Microsoft 2026 年 11 月的安全修复。",
@@ -47,9 +47,9 @@
       "设置中的显示器列表现显示易读的 Windows 显示器名称，不再显示 DISPLAY1 等技术代码；仅在名称相同时附加区分编号。",
       "设置中的网络适配器列表现隐藏已禁用、环回和内部虚拟适配器，同时保留正在使用的 VPN 连接。",
       "编辑桌面文件内容不再触发后台重新扫描，保存布局的错误提示框现已正确归属面板窗口。",
-      "借助 NativeAOT 将桌面恢复助手缩减至约 1.9 MiB，锁屏或息屏时暂停边缘检测并在隐藏时启用 EcoQoS，同时支持 Windows 11 24H2–26H2 桌面窗口结构。",
-      "支持清晰的 4K 桌面图标、兼容输入法的直接打字搜索（支持首字母缩写与单字纠错）、Ctrl+P 置顶固定、4 个分类筛选标签以及安全拖出至外部应用。",
-      "硬件监控全面切换为 Windows 用户态方案（DXCore、PDH、PowerProf 与 ADL/NVML），无需任何内核驱动，并将 Setup.exe 缩减至约 55.4 MiB。"
+      "下载体积大幅缩小：Nepply 异常退出时负责恢复桌面图标的辅助程序现在只有约 2 MB。电脑锁定或屏幕关闭时 Nepply 会暂停工作，面板隐藏时更省电，并能在最新的 Windows 11 上更可靠地识别桌面。",
+      "桌面图标在高分辨率屏幕上更清晰。面板打开后直接输入即可搜索（支持输入法），按 Enter 打开第一个结果。用 Ctrl+P 将常用项目置顶（可在 设置 → 快捷键 中更改），按应用、文件夹或文件筛选，还能把文件拖到其他应用中（只复制）。",
+      "CPU 和 GPU 监控现在使用 Windows 自带的数据和显卡驱动，不会额外安装任何驱动；安装程序约为 55 MB。如果之前选择过特定 GPU，请在 设置 → 监控 中重新选择。"
     ],
     "ru": [
       "Встроенная среда .NET обновлена до 10.0.15 с исправлениями безопасности Microsoft за ноябрь 2026 года.",
@@ -57,9 +57,9 @@
       "Список экранов в настройках показывает понятные названия мониторов Windows вместо кодов вроде DISPLAY1, добавляя код только при совпадении имен.",
       "Список сетевых адаптеров в настройках скрывает отключенные, loopback и внутренние виртуальные адаптеры, сохраняя активные VPN-подключения.",
       "Редактирование содержимого файлов на рабочем столе больше не запускает фоновое пересканирование, а предупреждение об ошибке сохранения макета корректно привязано к панели.",
-      "Помощник восстановления рабочего стола уменьшен до ~1,9 МиБ благодаря NativeAOT, опрос края приостанавливается при блокировке или выключенном экране с режимом EcoQoS в фоне, добавлена поддержка Windows 11 24H2–26H2.",
-      "Четкие значки для 4K, прямой ввод для поиска с поддержкой IME, аббревиатур и опечаток, закрепление элементов (Ctrl+P), 4 фильтра категорий и безопасное перетаскивание наружу.",
-      "Мониторинг оборудования полностью переведен в пользовательский режим Windows (DXCore, PDH, PowerProf и ADL/NVML) без драйверов ядра, а Setup.exe уменьшен до ~55,4 МиБ."
+      "Загрузка стала заметно меньше: помощник, который возвращает значки рабочего стола после сбоя Nepply, теперь занимает около 2 МБ. Nepply приостанавливает работу, когда компьютер заблокирован или экран выключен, экономит энергию, пока панель скрыта, и надёжнее находит рабочий стол в новейших сборках Windows 11.",
+      "Более чёткие значки на экранах высокого разрешения. Когда панель открыта, просто печатайте для поиска (работают и методы ввода), Enter открывает первый результат. Закрепляйте элементы вверху с помощью Ctrl+P (меняется в Настройки → Сочетания клавиш), фильтруйте по приложениям, папкам или файлам и перетаскивайте файлы в другие приложения (только копия).",
+      "Мониторинг процессора и видеокарты теперь использует встроенные в Windows данные и драйвер видеокарты без установки дополнительных драйверов; установщик занимает около 55 МБ. Если раньше вы выбирали конкретную видеокарту, выберите её снова в разделе Настройки → Мониторинг."
     ],
     "fr": [
       "Le runtime .NET inclus passe à la version 10.0.15, avec les correctifs de sécurité Microsoft de novembre 2026.",
@@ -67,9 +67,9 @@
       "La liste des écrans dans les Paramètres affiche des noms de moniteurs Windows lisibles au lieu de codes techniques comme DISPLAY1, en ajoutant le code uniquement en cas de doublon.",
       "La liste des cartes réseau dans les Paramètres masque les cartes désactivées, de bouclage et virtuelles internes tout en conservant les connexions VPN actives.",
       "La modification du contenu d'un fichier sur le Bureau ne déclenche plus de nouvelle analyse en arrière-plan, et l'alerte d'échec d'enregistrement de la disposition est correctement rattachée au panneau.",
-      "L'utilitaire de restauration du Bureau passe à ~1,9 Mio grâce à NativeAOT, la détection du bord se met en pause lorsque la session est verrouillée ou l'écran éteint avec EcoQoS en arrière-plan, et Windows 11 24H2–26H2 est pris en charge.",
-      "Icônes 4K nettes, recherche directe compatible IME avec tri par acronyme et faute de frappe, épinglage par Ctrl+P, quatre filtres de catégories et glisser-déposer externe sécurisé.",
-      "Le suivi matériel fonctionne désormais à 100 % en mode utilisateur Windows (DXCore, PDH, PowerProf et ADL/NVML) sans pilote noyau, réduisant Setup.exe à ~55,4 Mio."
+      "Un téléchargement bien plus léger : l’utilitaire qui rétablit les icônes du Bureau si Nepply plante ne pèse plus qu’environ 2 Mo. Nepply se met en pause quand le PC est verrouillé ou l’écran éteint, consomme moins quand le panneau est masqué et reconnaît mieux le Bureau sur les dernières versions de Windows 11.",
+      "Icônes du Bureau plus nettes en haute résolution. Panneau ouvert, tapez pour rechercher (méthodes de saisie comprises) et appuyez sur Entrée pour ouvrir le premier résultat. Épinglez vos éléments avec Ctrl+P (modifiable dans Paramètres → Raccourcis), filtrez par Applications, Dossiers ou Fichiers et glissez des fichiers vers d’autres applications (copie seulement).",
+      "La surveillance du processeur et de la carte graphique utilise désormais les mesures intégrées à Windows et votre pilote graphique, sans installer de pilote supplémentaire ; le programme d’installation fait environ 55 Mo. Si vous aviez choisi une carte graphique précise, choisissez-la à nouveau dans Paramètres → Surveillance."
     ],
     "th": [
       ".NET ที่มาพร้อมแอปอัปเดตเป็น 10.0.15 แล้ว รวมการแก้ไขด้านความปลอดภัยของ Microsoft เดือนพฤศจิกายน 2026",
@@ -77,9 +77,9 @@
       "รายการจอภาพใน การตั้งค่า แสดงชื่อจอของ Windows ที่อ่านง่ายแทนรหัสอย่าง DISPLAY1 และต่อท้ายรหัสเฉพาะเมื่อมีชื่อซ้ำกัน",
       "รายการอะแดปเตอร์เครือข่ายใน การตั้งค่า จะซ่อนการ์ดที่ปิดอยู่ loopback และอะแดปเตอร์เสมือนภายใน โดยยังคงการเชื่อมต่อ VPN ที่ใช้งานอยู่ไว้",
       "การแก้ไขเนื้อหาไฟล์บนเดสก์ท็อปจะไม่กระตุ้นการสแกนพื้นหลังซ้ำอีก และหน้าต่างแจ้งเตือนการบันทึกเลย์เอาต์จะผูกกับแผงอย่างถูกต้อง",
-      "ตัวช่วยกู้คืนเดสก์ท็อปเล็กลงเหลือประมาณ 1.9 MiB ด้วย NativeAOT หยุดตรวจขอบชั่วคราวเมื่อล็อกเครื่องหรือปิดจอพร้อมเปิด EcoQoS ขณะซ่อนแผง และรองรับโครงสร้างเดสก์ท็อปของ Windows 11 24H2–26H2",
-      "ไอคอนเดสก์ท็อปคมชัดระดับ 4K พิมพ์ค้นหาได้ทันทีรองรับ IME ตัวย่อและคำพิมพ์ผิด ปักหมุดรายการด้วย Ctrl+P ชิปกรอง 4 หมวดหมู่ และลากไฟล์ออกไปแอปภายนอกอย่างปลอดภัย",
-      "การติดตามฮาร์ดแวร์ทำงานในโหมดผู้ใช้ของ Windows 100% (DXCore, PDH, PowerProf และ ADL/NVML) โดยไม่ใช้ไดรเวอร์ระดับเคอร์เนล ลดขนาด Setup.exe เหลือประมาณ 55.4 MiB"
+      "ไฟล์ดาวน์โหลดเล็กลงมาก: ตัวช่วยที่คืนไอคอนเดสก์ท็อปเมื่อ Nepply ขัดข้องตอนนี้มีขนาดราว 2 MB Nepply จะพักเมื่อล็อกเครื่องหรือปิดจอ ใช้พลังงานน้อยลงขณะซ่อนแผง และหาเดสก์ท็อปได้แม่นยำขึ้นบน Windows 11 รุ่นใหม่ล่าสุด",
+      "ไอคอนเดสก์ท็อปคมชัดขึ้นบนจอความละเอียดสูง เมื่อเปิดแผงแล้วพิมพ์ค้นหาได้เลย (ใช้กับโปรแกรมป้อนข้อความได้) แล้วกด Enter เพื่อเปิดผลลัพธ์แรก ปักหมุดรายการที่ใช้บ่อยด้วย Ctrl+P (เปลี่ยนได้ใน การตั้งค่า → ปุ่มลัด) กรองตามแอป โฟลเดอร์ หรือไฟล์ และลากไฟล์ไปยังแอปอื่นได้ (คัดลอกเท่านั้น)",
+      "การติดตาม CPU และ GPU ใช้ข้อมูลที่มีใน Windows และไดรเวอร์การ์ดจอ โดยไม่ติดตั้งไดรเวอร์เพิ่ม ตัวติดตั้งมีขนาดราว 55 MB หากก่อนหน้านี้คุณเลือก GPU ไว้ โปรดเลือกใหม่ใน การตั้งค่า → การตรวจสอบ"
     ]
   }
 }

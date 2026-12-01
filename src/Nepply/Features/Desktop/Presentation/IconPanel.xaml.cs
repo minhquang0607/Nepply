@@ -183,7 +183,8 @@ public partial class IconPanel : UserControl
             if (e.Key == Key.Enter) e.Handled = true;
             return;
         }
-        if (e.Key == Key.P && Keyboard.Modifiers == ModifierKeys.Control && !_editing && IconList.SelectedItem is DesktopIcon pinTarget)
+        if (_settings != null && !_editing && IconList.SelectedItem is DesktopIcon pinTarget
+            && Helpers.ShortcutInput.Matches(_settings, ShortcutAction.PinItem, Helpers.ShortcutInput.FromEvent(e)))
         {
             if (!e.IsRepeat && _viewModel.TogglePin(pinTarget.Path))
             {

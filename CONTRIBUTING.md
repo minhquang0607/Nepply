@@ -85,6 +85,6 @@ Lệnh đầu là chạy khô: chỉ đọc trạng thái, in kế hoạch và k
 ./scripts/Build-Distribution.ps1 -OutputDirectory artifacts/internal-build -InternalOnly
 ```
 
-Cần Inno Setup; dùng thư mục đầu ra mới cho mỗi lần đóng gói. Script gom app, helper phục hồi Desktop, notice và manifest; build app đơn lẻ không tạo đủ payload phát hành. Xem [hướng dẫn đóng gói](packaging/README.md).
+Cần Inno Setup và Visual Studio Build Tools có bộ *Desktop development with C++* (guardian biên dịch NativeAOT cần trình liên kết MSVC; nếu báo `'vswhere.exe' is not recognized`, thêm `C:\Program Files (x86)\Microsoft Visual Studio\Installer` vào `PATH`). Dùng thư mục đầu ra mới cho mỗi lần đóng gói. Script gom app, helper phục hồi Desktop, notice và manifest; build app đơn lẻ không tạo đủ payload phát hành. Xem [hướng dẫn đóng gói](packaging/README.md).
 
 Đầu ra `artifacts`, `bin`, `obj` không được commit. Bản build nội bộ chưa ký không phải bản phát hành chính thức; xem [quy trình ký](docs/release/RELEASE_SIGNING.md) trước khi phân phối.

@@ -3,7 +3,7 @@ using Nepply.Helpers;
 namespace Nepply.Models;
 
 /// <summary>Every rebindable action. Global actions work from any app; panel actions only while Nepply has focus.</summary>
-public enum ShortcutAction { TogglePanel, SearchDesktop, ToggleDesktopIcons, TogglePin, OpenSettings, FocusSearch, RefreshDesktop }
+public enum ShortcutAction { TogglePanel, SearchDesktop, ToggleDesktopIcons, TogglePin, OpenSettings, FocusSearch, RefreshDesktop, PinItem }
 
 /// <summary>Win32 modifier bits (Alt=1, Ctrl=2, Shift=4) plus a virtual key. Key 0 means unassigned.</summary>
 public readonly record struct ShortcutGesture(int Modifiers, int Key)
@@ -25,7 +25,7 @@ public static class ShortcutBindings
     public static readonly ShortcutAction[] Global =
         [ShortcutAction.TogglePanel, ShortcutAction.SearchDesktop, ShortcutAction.ToggleDesktopIcons, ShortcutAction.TogglePin, ShortcutAction.OpenSettings];
     public static readonly ShortcutAction[] Panel =
-        [ShortcutAction.FocusSearch, ShortcutAction.RefreshDesktop];
+        [ShortcutAction.FocusSearch, ShortcutAction.RefreshDesktop, ShortcutAction.PinItem];
     public static IEnumerable<ShortcutAction> All => Global.Concat(Panel);
 
     private const int Escape = 0x1B, F1 = 0x70, F12 = 0x7B;
@@ -37,6 +37,7 @@ public static class ShortcutBindings
     public static ShortcutGesture Default(ShortcutAction action) => action switch
     {
         ShortcutAction.FocusSearch => new(ShortcutGesture.Control, 0x46),
+        ShortcutAction.PinItem => new(ShortcutGesture.Control, 0x50),
         _ => ShortcutGesture.None
     };
 

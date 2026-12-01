@@ -34,6 +34,7 @@ Mọi phím tắt đổi được trong **Cài đặt → Phím tắt**. Bấm v
 | Mở Cài đặt | Chưa đặt | Ở mọi nơi |
 | Tìm trên Desktop | Ctrl + F | Khi panel đang mở |
 | Làm mới Desktop | Chưa đặt | Khi panel đang mở |
+| Ghim / bỏ ghim mục lên đầu | Ctrl + P | Khi panel đang mở, trên mục đang chọn |
 
 - Phím dùng ở mọi nơi cần có Ctrl hoặc Alt, để không chặn việc gõ chữ ở ứng dụng khác.
 - Phím trong panel có thể là F1–F12 đứng riêng; chữ và số vẫn cần Ctrl hoặc Alt vì panel có ô tìm kiếm.
@@ -43,7 +44,7 @@ Mọi phím tắt đổi được trong **Cài đặt → Phím tắt**. Bấm v
 
 ## Mở mục Desktop và chỉnh lưới
 
-File gốc vẫn ở vị trí cũ trên Desktop. Khi panel đang mở, bạn có thể gõ chữ trực tiếp để tìm ngay (hỗ trợ cả bộ gõ tiếng Việt/CJK, từ viết tắt và sai lệch 1 ký tự), nhấn **Enter** để mở kết quả đầu tiên, lọc nhanh theo 4 nhóm (**Tất cả · Ứng dụng · Thư mục · Tệp**), nhấn **Ctrl + P** trên mục đang chọn để ghim lên đầu lưới, kéo tệp ra ứng dụng bên ngoài (chỉ sao chép/liên kết an toàn, không di chuyển tệp gốc), hoặc nhấp chuột phải để dùng menu Windows. Các thao tác xóa/đổi tên trong menu chuột phải tác động lên mục thật, không phải bản sao.
+File gốc vẫn ở vị trí cũ trên Desktop. Khi panel đang mở, bạn có thể gõ chữ trực tiếp để tìm ngay (dùng được cả bộ gõ tiếng Việt, gõ chữ cái đầu của từng từ, hoặc gõ sai một chữ), nhấn **Enter** để mở kết quả đầu tiên, lọc nhanh theo 4 nhóm (**Tất cả · Ứng dụng · Thư mục · Tệp**), nhấn **Ctrl + P** trên mục đang chọn để ghim mục đó lên đầu lưới, kéo tệp sang ứng dụng khác (chỉ sao chép hoặc tạo liên kết, tệp gốc không bị di chuyển), hoặc nhấp chuột phải để dùng menu Windows. Các thao tác xóa/đổi tên trong menu chuột phải tác động lên mục thật, không phải bản sao.
 
 Trong **Cài đặt**, dùng bảng chấm tròn để chọn số **cột × hàng**:
 

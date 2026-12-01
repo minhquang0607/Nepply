@@ -3,7 +3,7 @@ using Nepply.Modules.Settings;
 
 internal static class ShortcutBindingTests
 {
-    private const int Esc = 0x1B, F5 = 0x74, Space = 0x20, F = 0x46, D = 0x44, R = 0x52;
+    private const int Esc = 0x1B, F5 = 0x74, Space = 0x20, F = 0x46, D = 0x44, R = 0x52, P = 0x50;
     internal static void Run(Action<string, bool> check)
     {
         var settings = new AppSettings();
@@ -57,6 +57,18 @@ internal static class ShortcutBindingTests
             && ShortcutBindings.ConflictFor(edited, ShortcutAction.SearchDesktop, new(3, D)) == null
             && ShortcutBindings.ConflictFor(edited, ShortcutAction.TogglePin, new(1, Space)) == ShortcutAction.TogglePanel
             && ShortcutBindings.ConflictFor(edited, ShortcutAction.TogglePin, ShortcutGesture.None) == null);
+
+        check("Pinning a Desktop item is a panel shortcut that defaults to Ctrl + P and can be rebound",
+            !ShortcutBindings.IsGlobal(ShortcutAction.PinItem)
+            && ShortcutBindings.Get(new AppSettings(), ShortcutAction.PinItem) == new ShortcutGesture(2, P)
+            && ShortcutBindings.IsValid(ShortcutAction.PinItem, new(0, F5)));
+        check("Taking Ctrl + P for another action is reported as a conflict with item pinning",
+            ShortcutBindings.ConflictFor(new AppSettings(), ShortcutAction.FocusSearch, new(2, P)) == ShortcutAction.PinItem);
+        var savedBeforePin = new AppSettings { Shortcuts = ["FocusSearch:2:80"] };
+        savedBeforePin.Validate();
+        check("A Ctrl + P chosen before item pinning existed keeps its action; pinning gives way",
+            ShortcutBindings.Get(savedBeforePin, ShortcutAction.FocusSearch) == new ShortcutGesture(2, P)
+            && ShortcutBindings.Get(savedBeforePin, ShortcutAction.PinItem).IsEmpty);
 
         var damaged = new AppSettings
         {

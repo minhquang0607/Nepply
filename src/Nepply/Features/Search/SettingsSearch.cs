@@ -34,6 +34,7 @@ internal static class SettingsSearch
         new("Phím tắt · Mở Cài đặt",5,"ShortcutOpenSettings","hotkey shortcut settings cài đặt"),
         new("Phím tắt · Tìm trên Desktop",5,"ShortcutFocusSearch","hotkey shortcut ctrl f tìm kiếm"),
         new("Phím tắt · Làm mới Desktop",5,"ShortcutRefreshDesktop","hotkey shortcut refresh f5 làm mới"),
+        new("Phím tắt · Ghim mục lên đầu",5,"ShortcutPinItem","hotkey shortcut pin ghim ctrl p mục đầu"),
         new("Desktop · Lưới icon",2,"GridPicker","icon grid hàng cột ngang dọc lưới chấm kích thước"),
         new("Desktop · Ẩn icon Windows",2,"HideIcons","desktop biểu tượng windows"),
         new("Desktop · Gộp lối tắt",2,"MergeShortcuts","trùng duplicate shortcut đường dẫn gộp"),

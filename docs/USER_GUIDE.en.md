@@ -34,6 +34,7 @@ Every shortcut can be changed in **Settings → Shortcuts**. Click a key box and
 | Open settings | Not set | Anywhere |
 | Search desktop | Ctrl + F | While the panel is open |
 | Refresh desktop | Not set | While the panel is open |
+| Pin / unpin item at the top | Ctrl + P | While the panel is open, on the selected item |
 
 - Shortcuts that work anywhere need Ctrl or Alt, so they cannot block typing in other apps.
 - Panel shortcuts may be F1–F12 on their own; letters and digits still need Ctrl or Alt because the panel has a search box.
@@ -43,7 +44,7 @@ Every shortcut can be changed in **Settings → Shortcuts**. Click a key box and
 
 ## 📐 Desktop items and grid
 
-Your files remain on the Desktop. While the panel is open, start typing directly to search (IME-safe, supporting acronyms and 1-character typos), press **Enter** to open the top result, filter with the four category chips (**All · Apps · Folders · Files**), press **Ctrl + P** on a focused item to pin or unpin it at the top of the grid, drag items out to external apps (`Copy` / `Link` only, never moving Desktop files), or right-click for the Windows menu. Delete/rename commands in the context menu affect the actual item, not a copy.
+Your files remain on the Desktop. While the panel is open, start typing directly to search (works with input methods, first letters of each word, or one mistyped letter), press **Enter** to open the top result, filter with the four groups (**All · Apps · Folders · Files**), press **Ctrl + P** on the selected item to pin or unpin it at the top of the grid, drag files into other apps (they are copied or linked; the original never moves), or right-click for the Windows menu. Delete/rename commands in the context menu affect the actual item, not a copy.
 
 In **Settings**, use the dot grid to choose **columns × rows**:
 

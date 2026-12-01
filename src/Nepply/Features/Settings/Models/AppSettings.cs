@@ -130,6 +130,19 @@ public sealed class AppSettings
         IntegratedGpuIdentifier = ValidIdentifier(IntegratedGpuIdentifier);
         MonitorDevice = ValidIdentifier(MonitorDevice); NetworkInterfaceId = ValidIdentifier(NetworkInterfaceId);
         GpuIdentifier = ValidIdentifier(GpuIdentifier);
+        // Up to 2.0.0-rc.2 GPU identifiers came from LibreHardwareMonitor ("/gpu-amd/0"). No GPU
+        // can ever match them again, so a chosen GPU would vanish from the monitor. Drop them and
+        // fall back to showing every GPU instead of a permanently "disconnected" device.
+        if (IsLegacyGpuIdentifier(GpuIdentifier))
+        {
+            GpuIdentifier = "";
+            if (GpuDisplay == GpuDisplayMode.Primary) GpuDisplay = GpuDisplayMode.All;
+        }
+        if (IsLegacyGpuIdentifier(IntegratedGpuIdentifier))
+        {
+            IntegratedGpuIdentifier = "";
+            if (GpuDisplay == GpuDisplayMode.Secondary) GpuDisplay = GpuDisplayMode.All;
+        }
         // Same rule as the hotkey recorder: Ctrl or Alt is required, so a bare
         // Shift+key can never be registered globally and swallow normal typing.
         if (!ShortcutBindings.IsValid(ShortcutAction.TogglePanel, new(HotkeyModifiers, HotkeyKey)))
@@ -146,6 +159,7 @@ public sealed class AppSettings
     }
     internal const int MaximumIdentifierLength = 2048;
     private static string ValidIdentifier(string? value) => value is { Length: <= MaximumIdentifierLength } ? value : "";
+    internal static bool IsLegacyGpuIdentifier(string value) => value.StartsWith('/');
     private static double ValidPercent(double value) => double.IsFinite(value) ? Math.Clamp(value, 0, 100) : 0;
     // Language is the user's reading choice, not a look-and-feel preference: keep it.
     public void ResetToDefaults() => CopyFrom(new AppSettings { HasCompletedOnboarding = HasCompletedOnboarding, Language = Language });
