@@ -9,7 +9,7 @@ namespace Nepply.Services;
 
 public static class DesktopScanProcess
 {
-    public sealed record Entry(string Name, string Path, bool IsSystemIcon, byte[]? Png, string[]? SourcePaths = null, string? GroupIdentity = null);
+    public sealed record Entry(string Name, string Path, bool IsSystemIcon, byte[]? Png, string[]? SourcePaths = null, string? GroupIdentity = null, bool IsDirectory = false);
     public sealed record Reply(int Version, Entry[] Entries, string? Failure = null);
     internal sealed record Request(int Version, string[]? Paths);
     internal const int MaximumRequestBytes = 1024 * 1024;
@@ -94,7 +94,7 @@ public static class DesktopScanProcess
                 }
             }
             if (item.GroupIdentity is { Length: > 256 }) throw new InvalidDataException("Desktop grouping identity exceeds limit.");
-            icons.Add(new DesktopIcon { Name = item.Name, Path = item.Path, IsSystemIcon = item.IsSystemIcon, Icon = icon, SourcePaths = item.SourcePaths ?? [item.Path], GroupIdentity = item.GroupIdentity });
+            icons.Add(new DesktopIcon { Name = item.Name, Path = item.Path, IsSystemIcon = item.IsSystemIcon, IsDirectory = item.IsDirectory, Icon = icon, SourcePaths = item.SourcePaths ?? [item.Path], GroupIdentity = item.GroupIdentity });
         }
         return icons;
     }
@@ -183,7 +183,7 @@ public static class DesktopScanProcess
                 }
             }
             if (item.GroupIdentity is { Length: > 256 }) throw new InvalidDataException("Desktop grouping identity exceeds limit.");
-            JsonSerializer.Serialize(writer, new Entry(item.Name, item.Path, item.IsSystemIcon, png, item.SourcePaths, item.GroupIdentity));
+            JsonSerializer.Serialize(writer, new Entry(item.Name, item.Path, item.IsSystemIcon, png, item.SourcePaths, item.GroupIdentity, item.IsDirectory));
             writer.Flush(); // Bound writer staging to one entry rather than the whole Desktop.
         }
         writer.WriteEndArray(); writer.WriteEndObject(); writer.Flush();

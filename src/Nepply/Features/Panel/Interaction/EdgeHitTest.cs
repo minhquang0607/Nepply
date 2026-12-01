@@ -43,6 +43,20 @@ internal static class EdgeHitTest
             _ => null
         };
     }
+
+    // Brief overshoot (1..tolerance px) right across the active trigger edge onto an adjacent monitor.
+    internal static bool WithinSharedEdgeOvershoot(EdgePosition edge, int x, int y, int left, int top, int right, int bottom, int tolerance)
+    {
+        if (tolerance <= 0) return false;
+        return edge switch
+        {
+            EdgePosition.Left => y >= top && y < bottom && x < left && left - x <= tolerance,
+            EdgePosition.Right => y >= top && y < bottom && x >= right && x - right < tolerance,
+            EdgePosition.Top => x >= left && x < right && y < top && top - y <= tolerance,
+            EdgePosition.Bottom => x >= left && x < right && y >= bottom && y - bottom < tolerance,
+            _ => false
+        };
+    }
 }
 
 /// <summary>Edge polling cadence: responsive near the trigger edge or while the panel is up, slow elsewhere to let the CPU idle.</summary>

@@ -59,6 +59,16 @@ public partial class IconPanel : UserControl
     internal double GridOffset { get => FindGrid(IconList)?.VerticalOffset ?? 0; set { FindGrid(IconList)?.SetVerticalOffset(value); } }
     public void RefreshLayout() => _viewModel.RefreshOrder();
     public void FocusSearch() => (Window.GetWindow(this) as MainWindow)?.FocusDesktopSearch();
+    private void FilterAll_Click(object sender, RoutedEventArgs e) => _viewModel.Category = DesktopItemCategory.All;
+    private void FilterApps_Click(object sender, RoutedEventArgs e) => _viewModel.Category = DesktopItemCategory.Apps;
+    private void FilterFolders_Click(object sender, RoutedEventArgs e) => _viewModel.Category = DesktopItemCategory.Folders;
+    private void FilterFiles_Click(object sender, RoutedEventArgs e) => _viewModel.Category = DesktopItemCategory.Files;
+    internal bool ResetCategoryFilter()
+    {
+        if (!_viewModel.HasCategoryFilter) return false;
+        _viewModel.Category = DesktopItemCategory.All;
+        return true;
+    }
     public bool ClearFocusedSearch()
     {
         if (Window.GetWindow(this) is not MainWindow main || !main.DesktopSearchHasFocus || _viewModel.SearchQuery.Length == 0) return false;
@@ -66,8 +76,15 @@ public partial class IconPanel : UserControl
     }
     internal void HandleSearchKey(KeyEventArgs e)
     {
-        // Leave Enter and IME-processed keys with the text editor. Opening is
-        // explicit, from the result list, never a side effect of composition.
+        if (e.Key == Key.Enter && e.ImeProcessedKey == Key.None && Keyboard.Modifiers == ModifierKeys.None && !e.IsRepeat)
+        {
+            if (_viewModel.HasSearch && ((IconList.SelectedItem as DesktopIcon) ?? (IconList.Items.Count > 0 ? IconList.Items[0] as DesktopIcon : null)) is { } match)
+            {
+                Launch(match);
+                e.Handled = true;
+            }
+            return;
+        }
         if (e.Key != Key.Down || Keyboard.Modifiers != ModifierKeys.None || IconList.Items.Count == 0) return;
         if (IconList.SelectedItem == null) IconList.SelectedIndex = 0;
         var selected = IconList.SelectedItem;
@@ -166,9 +183,23 @@ public partial class IconPanel : UserControl
             if (e.Key == Key.Enter) e.Handled = true;
             return;
         }
+        if (e.Key == Key.P && Keyboard.Modifiers == ModifierKeys.Control && !_editing && IconList.SelectedItem is DesktopIcon pinTarget)
+        {
+            if (!e.IsRepeat && _viewModel.TogglePin(pinTarget.Path))
+            {
+                LayoutChanged?.Invoke(this, EventArgs.Empty);
+                IconList.SelectedItem = pinTarget;
+                IconList.ScrollIntoView(pinTarget);
+            }
+            e.Handled = true;
+            return;
+        }
         if (e.Key == Key.Enter && Keyboard.Modifiers == ModifierKeys.None && IconList.SelectedItem is DesktopIcon icon)
         { if (!e.IsRepeat) Launch(icon); e.Handled = true; }
     }
+    internal static bool CanDragExternalFile(DesktopIcon icon)
+        => !icon.IsSystemIcon && System.IO.Path.IsPathFullyQualified(icon.Path)
+           && (System.IO.File.Exists(icon.Path) || System.IO.Directory.Exists(icon.Path));
     private void Icon_MouseMove(object sender, MouseEventArgs e)
     {
         if (e.LeftButton != MouseButtonState.Pressed) { _pressedIcon = null; return; }
@@ -176,8 +207,19 @@ public partial class IconPanel : UserControl
         var source = _pressedIcon; _pressedIcon = null;
         // Once the gesture becomes a drag, returning to the original tile must
         // not turn its mouse-up into a launch in single-click mode.
-        if (!_editing) return;
         if (Window.GetWindow(this) is not MainWindow main) return;
+        if (!_editing)
+        {
+            if (!CanDragExternalFile(source)) return;
+            var dropData = new DataObject();
+            var files = new System.Collections.Specialized.StringCollection { source.Path };
+            dropData.SetFileDropList(files);
+            main.SuppressHide();
+            // Copy | Link only: never grant DragDropEffects.Move so external apps cannot move/remove Desktop files.
+            try { DragDrop.DoDragDrop(IconList, dropData, DragDropEffects.Copy | DragDropEffects.Link); }
+            finally { main.ResumeHide(); }
+            return;
+        }
         main.SuppressHide();
         _activeDragPath = source.Path;
         try { DragDrop.DoDragDrop(IconList, new DataObject("Nepply.Icon", source.Path), DragDropEffects.Move); }

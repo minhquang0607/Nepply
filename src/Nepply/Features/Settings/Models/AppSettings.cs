@@ -60,6 +60,8 @@ public sealed class AppSettings
     public bool ShowNetwork { get; set; } = true;
     public string[] WidgetOrder { get; set; } = ["summary", "gpus", "network"];
     public string[] IconOrder { get; set; } = [];
+    public const int MaximumPinnedItems = 24;
+    public string[] PinnedPaths { get; set; } = [];
     public int SummaryColumns { get; set; }
     public int GpuColumns { get; set; }
     public int IconTileShape { get; set; }
@@ -104,6 +106,7 @@ public sealed class AppSettings
         if (!Enum.IsDefined(Motion)) Motion = MotionMode.Smooth;
         WidgetOrder = (WidgetOrder ?? []).Where(x => x is "summary" or "gpus" or "network").Concat(new[] { "summary", "gpus", "network" }).Distinct().ToArray();
         IconOrder = (IconOrder ?? []).Where(x => !string.IsNullOrWhiteSpace(x)).Distinct(StringComparer.OrdinalIgnoreCase).Take(10000).ToArray();
+        PinnedPaths = (PinnedPaths ?? []).Where(x => !string.IsNullOrWhiteSpace(x)).Distinct(StringComparer.OrdinalIgnoreCase).Take(MaximumPinnedItems).ToArray();
         if (LayoutVersion < 1) { if (PanelHeight == 520) PanelHeight = 320; LayoutVersion = 1; }
         PanelHeight = Math.Clamp(PanelHeight, 240, 600);
         TopPanelWidth = Math.Clamp(TopPanelWidth, 720, 3200);

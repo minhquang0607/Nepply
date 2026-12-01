@@ -297,6 +297,59 @@ internal static class CoreLogicTests
             string? dir = Path.GetDirectoryName(Path.GetDirectoryName(leasePath));
             if (dir != null && Directory.Exists(dir)) Directory.Delete(dir, true);
         }
+
+        // Stage 3 UX: SearchScorer ranking, acronym & typo tolerance, PinnedPaths, 4-chip categories, and SHIL_JUMBO corner-stamp guard.
+        int exactScore = SearchText.Score("Code", SearchText.Words("code"));
+        int prefixScore = SearchText.Score("Code Insiders", SearchText.Words("code"));
+        int acronymScore = SearchText.Score("Visual Studio Code", SearchText.Words("vsc"));
+        int wordPrefixScore = SearchText.Score("My Code Notes", SearchText.Words("code"));
+        int substringScore = SearchText.Score("XcodeBuild", SearchText.Words("code"));
+        int typoScore = SearchText.Score("Chrome", SearchText.Words("chorme"));
+        check("SearchScorer ranks Exact > Prefix > Acronym > WordPrefix > Substring > Typo",
+            exactScore > prefixScore && prefixScore > acronymScore && acronymScore > wordPrefixScore
+            && wordPrefixScore > substringScore && substringScore > typoScore && typoScore > 0);
+        check("SearchScorer rejects short typo false positives",
+            SearchText.Score("Tài liệu", SearchText.Words("tai anh")) == 0);
+
+        var pinSettings = new AppSettings();
+        var pinVm = new Nepply.ViewModels.DesktopIconViewModel();
+        var appItem = new DesktopIcon { Name = "Visual Studio Code", Path = @"C:\Desktop\VSCode.lnk" };
+        var folderItem = new DesktopIcon { Name = "Projects", Path = @"C:\Desktop\Projects", IsDirectory = true };
+        var fileItem = new DesktopIcon { Name = "Notes.md", Path = @"C:\Desktop\Notes.md" };
+        typeof(Nepply.ViewModels.DesktopIconViewModel)
+            .GetField("_settings", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)!
+            .SetValue(pinVm, pinSettings);
+        typeof(Nepply.ViewModels.DesktopIconViewModel)
+            .GetField("_all", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)!
+            .SetValue(pinVm, new[] { appItem, folderItem, fileItem });
+        pinVm.RefreshOrder();
+        check("Pinning floats item to top of grid and sets IsPinned",
+            pinVm.TogglePin(fileItem.Path) && fileItem.IsPinned && ReferenceEquals(pinVm.Icons[0], fileItem));
+        pinVm.Category = DesktopItemCategory.Folders;
+        check("Folders chip filters exclusively to directories",
+            pinVm.Icons.Count == 1 && ReferenceEquals(pinVm.Icons[0], folderItem));
+        pinVm.Category = DesktopItemCategory.Apps;
+        check("Apps chip filters shortcuts and executables",
+            pinVm.Icons.Count == 1 && ReferenceEquals(pinVm.Icons[0], appItem));
+        pinVm.Category = DesktopItemCategory.Files;
+        check("Files chip filters regular files",
+            pinVm.Icons.Count == 1 && ReferenceEquals(pinVm.Icons[0], fileItem));
+        pinVm.Category = DesktopItemCategory.All;
+        check("Unpinning restores original item order",
+            pinVm.TogglePin(fileItem.Path) && !fileItem.IsPinned && ReferenceEquals(pinVm.Icons[0], appItem));
+
+        byte[] cornerStampPixels = new byte[256 * 256 * 4];
+        cornerStampPixels[(10 * 256 + 10) * 4 + 3] = 255;
+        var cornerStamp = System.Windows.Media.Imaging.BitmapSource.Create(256, 256, 96, 96, System.Windows.Media.PixelFormats.Bgra32, null, cornerStampPixels, 256 * 4);
+        check("SHIL_JUMBO corner-stamp detector rejects 48x48 top-left stamp", !DesktopEntryReader.HasPixelsOutsideTopLeft(cornerStamp));
+
+        byte[] fullJumboPixels = new byte[256 * 256 * 4];
+        fullJumboPixels[(180 * 256 + 180) * 4 + 3] = 255;
+        var fullJumbo = System.Windows.Media.Imaging.BitmapSource.Create(256, 256, 96, 96, System.Windows.Media.PixelFormats.Bgra32, null, fullJumboPixels, 256 * 4);
+        var scaledJumbo = DesktopEntryReader.DownscaleIcon(fullJumbo);
+        check("SHIL_JUMBO detector accepts real 256x256 icon and downscales to 88x88 frozen bitmap",
+            DesktopEntryReader.HasPixelsOutsideTopLeft(fullJumbo)
+            && scaledJumbo.IsFrozen && scaledJumbo.PixelWidth == DesktopEntryReader.HighDpiIconPixels && scaledJumbo.PixelHeight == DesktopEntryReader.HighDpiIconPixels);
     }
 
     private sealed class ToggleOnlyVisibility : IDesktopVisibility

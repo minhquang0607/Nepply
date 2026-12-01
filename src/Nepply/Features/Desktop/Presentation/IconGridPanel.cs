@@ -84,9 +84,11 @@ public sealed class IconGridPanel : VirtualizingPanel, IScrollInfo
         ExtentWidth = ViewportWidth; ExtentHeight = Math.Ceiling(owner.Items.Count / (double)ColumnCount) * RowHeight;
         VerticalOffset = Math.Clamp(VerticalOffset, 0, Math.Max(0, ExtentHeight - ViewportHeight));
         ScrollOwner?.InvalidateScrollInfo();
-        int first = Math.Max(0, (int)(VerticalOffset / RowHeight) * ColumnCount);
+        double rowPosition = VerticalOffset / RowHeight;
+        int firstRow = Math.Max(0, (int)Math.Floor(rowPosition + 1e-6));
+        int first = firstRow * ColumnCount;
         _scrollAnchor = first < owner.Items.Count ? owner.Items[first] : null;
-        _anchorFraction = VerticalOffset % RowHeight / RowHeight;
+        _anchorFraction = Math.Clamp(rowPosition - firstRow, 0, 1);
         int last = Math.Min(owner.Items.Count - 1, ((int)((VerticalOffset + ViewportHeight) / RowHeight) + 2) * ColumnCount - 1);
         // Accessing InternalChildren initializes Panel's generator connection.
         var children = InternalChildren;
