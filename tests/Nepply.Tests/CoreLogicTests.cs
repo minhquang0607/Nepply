@@ -45,6 +45,17 @@ internal static class CoreLogicTests
         var atLimit = new AppSettings { GpuIdentifier = limitGpu, NetworkInterfaceId = null! }; atLimit.Validate();
         check("Oversized device identifiers fall back to automatic selection", oversized.GpuIdentifier == "" && oversized.IntegratedGpuIdentifier == ""
             && oversized.MonitorDevice == "" && oversized.NetworkInterfaceId == "" && atLimit.GpuIdentifier == limitGpu && atLimit.NetworkInterfaceId == "");
+        var rc2Primary = new AppSettings { GpuDisplay = GpuDisplayMode.Primary, GpuIdentifier = "/gpu-nvidia/0", IntegratedGpuIdentifier = "/gpu-intel-integrated/0/0" };
+        rc2Primary.Validate();
+        var rc2Secondary = new AppSettings { GpuDisplay = GpuDisplayMode.Secondary, GpuIdentifier = "dxcore:10de:2684:1", IntegratedGpuIdentifier = "/gpu-amd/0" };
+        rc2Secondary.Validate();
+        var current = new AppSettings { GpuDisplay = GpuDisplayMode.Primary, GpuIdentifier = "dxcore:1002:1636:0" };
+        current.Validate();
+        check("A GPU chosen in rc.2 (old identifier) falls back to showing every GPU instead of none",
+            rc2Primary.GpuIdentifier == "" && rc2Primary.IntegratedGpuIdentifier == "" && rc2Primary.GpuDisplay == GpuDisplayMode.All
+            && rc2Secondary.IntegratedGpuIdentifier == "" && rc2Secondary.GpuIdentifier == "dxcore:10de:2684:1" && rc2Secondary.GpuDisplay == GpuDisplayMode.All);
+        check("A GPU chosen with the current identifier is kept",
+            current.GpuIdentifier == "dxcore:1002:1636:0" && current.GpuDisplay == GpuDisplayMode.Primary);
         var copy = settings.Clone(); copy.PanelWidth = 500;
         check("Settings draft isolated", settings.PanelWidth == 320);
         var legacy = new AppSettings { PanelHeight = 520, GridCellWidth = double.NaN, GridCellHeight = double.PositiveInfinity }; legacy.Validate();

@@ -1335,6 +1335,7 @@
   "ShortcutOpenSettings": ["Mở Cài đặt","Open settings","設定を開く","Einstellungen öffnen","打开设置","Открыть настройки","Ouvrir les paramètres","เปิดการตั้งค่า"],
   "ShortcutFocusSearch": ["Tìm trên Desktop","Search desktop","デスクトップ検索","Desktop suchen","搜索桌面","Поиск на рабочем столе","Rechercher sur le bureau","ค้นหาเดสก์ท็อป"],
   "ShortcutRefreshDesktop": ["Làm mới Desktop","Refresh desktop","デスクトップを更新","Desktop aktualisieren","刷新桌面","Обновить рабочий стол","Actualiser le bureau","รีเฟรชเดสก์ท็อป"],
+  "ShortcutPinItem": ["Ghim / bỏ ghim mục lên đầu","Pin / unpin item at the top","項目を先頭に固定・解除","Element oben anheften/lösen","置顶/取消置顶项目","Закрепить/открепить элемент вверху","Épingler/désépingler l’élément en haut","ปักหมุด/เลิกปักหมุดรายการไว้ด้านบน"],
   "ShortcutNone": ["Chưa đặt","Not set","未設定","Nicht festgelegt","未设置","Не задано","Non défini","ยังไม่ได้ตั้ง"],
   "ShortcutClear": ["Xóa phím","Remove shortcut","ショートカットを削除","Tastenkürzel entfernen","移除快捷键","Удалить сочетание","Supprimer le raccourci","ลบปุ่มลัด"],
   "ShortcutDefault": ["Dùng phím mặc định","Use default key","既定のキーに戻す","Standardtaste verwenden","使用默认按键","Вернуть клавишу по умолчанию","Utiliser la touche par défaut","ใช้ปุ่มเริ่มต้น"],

@@ -98,28 +98,37 @@ internal static class GpuAdapterCatalog
     private static float? QueryTemperatureCelsius(IAdapter adapter)
     {
         if (!adapter.IsQueryStateSupported(AdapterState.AdapterTemperatureCelsius)) return null;
+        // Input is the physical adapter index (uint32); without it QueryState returns E_POINTER.
+        // Output is a 32-bit float in degrees Celsius (measured on Windows 26300, Radeon iGPU).
+        var input = Marshal.AllocHGlobal(4);
         var buffer = Marshal.AllocHGlobal(4);
         try
         {
-            if (adapter.QueryState(AdapterState.AdapterTemperatureCelsius, 0, IntPtr.Zero, 4, buffer) < 0) return null;
+            Marshal.WriteInt32(input, 0);
+            if (adapter.QueryState(AdapterState.AdapterTemperatureCelsius, 4, input, 4, buffer) < 0) return null;
             float value = BitConverter.Int32BitsToSingle(Marshal.ReadInt32(buffer));
             return MetricValue.Valid(value, 1, 130);
         }
-        finally { Marshal.FreeHGlobal(buffer); }
+        finally { Marshal.FreeHGlobal(buffer); Marshal.FreeHGlobal(input); }
     }
 
     private static float? QueryEngineClockMHz(IAdapter adapter)
     {
         if (!adapter.IsQueryStateSupported(AdapterState.AdapterEngineFrequencyHertz)) return null;
+        // Input is DXCoreAdapterEngineIndex { uint32 physicalAdapterIndex; uint32 engineIndex; };
+        // output is DXCoreFrequencyQueryOutput { uint64 frequency, maxFrequency, maxOverclockedFrequency; }
+        // (Windows SDK 10.0.26100 dxcore_interface.h). Engine 0 is assumed to be the graphics engine.
+        var input = Marshal.AllocHGlobal(8);
         var buffer = Marshal.AllocHGlobal(24);
         try
         {
-            if (adapter.QueryState(AdapterState.AdapterEngineFrequencyHertz, 0, IntPtr.Zero, 24, buffer) < 0) return null;
+            Marshal.WriteInt64(input, 0);
+            if (adapter.QueryState(AdapterState.AdapterEngineFrequencyHertz, 8, input, 24, buffer) < 0) return null;
             ulong hz = (ulong)Marshal.ReadInt64(buffer, 0);
             if (hz == 0) return null;
             return MetricValue.Valid((float)(hz / 1_000_000d), 1, 15000);
         }
-        finally { Marshal.FreeHGlobal(buffer); }
+        finally { Marshal.FreeHGlobal(buffer); Marshal.FreeHGlobal(input); }
     }
 
     private static bool? ReadBoolean(IAdapter adapter, AdapterProperty property)

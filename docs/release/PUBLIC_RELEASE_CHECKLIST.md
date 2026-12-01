@@ -1,6 +1,6 @@
 # Kế hoạch phát hành Nepply 2.0.0
 
-Cập nhật 15/11/2026. Đây là kế hoạch duy nhất từ hiện tại đến sau bản chính thức. Làm từng giai đoạn theo thứ tự; giai đoạn sau chỉ bắt đầu khi giai đoạn trước đạt điều kiện **Xong khi**.
+Cập nhật 01/12/2026. Đây là kế hoạch duy nhất từ hiện tại đến sau bản chính thức. Làm từng giai đoạn theo thứ tự; giai đoạn sau chỉ bắt đầu khi giai đoạn trước đạt điều kiện **Xong khi**.
 
 Đánh dấu một mục khi đã hoàn tất và kiểm chứng thật, không đánh dấu theo dự đoán. **[Bạn]** là việc chỉ Minh Quang làm được (tài khoản, duyệt, máy thật); **[AI]** là việc code hoặc tài liệu trong repo do đội ngũ AI (Codex, Claude) làm; **[Cả hai]** cần phối hợp.
 
@@ -14,7 +14,7 @@ Cập nhật 15/11/2026. Đây là kế hoạch duy nhất từ hiện tại đ�
 | 4 | Phát hành `2.0.0-rc.1` và `2.0.0-rc.2` chưa ký | Xong (`rc.1` công khai ngày 02/11/2026, `rc.2` ngày 10/11/2026); vòng dùng thử cộng đồng chuyển sang giai đoạn 6A |
 | 5 | Xin chữ ký số | Xong: SignPath từ chối, đã chọn Microsoft Store |
 | 6 | Đưa Nepply lên Microsoft Store | **Tạm gác** từ 14/11/2026; phần chuẩn bị của AI giữ nguyên trong repo |
-| 6A | Cộng đồng dev dùng thử bản RC | Đang làm: tài liệu, form và mã nguồn `2.0.0-rc.3` đã chuẩn bị; chờ bạn test Live `rc.3`, tạo tag, mở Discussions và đăng lời mời |
+| 6A | Cộng đồng dev dùng thử bản RC | Đang làm: mã nguồn `2.0.0-rc.3` đã gồm PR #38/#39 và đóng phạm vi; chờ bạn thử tay, test Live `rc.3`, tạo tag, mở Discussions và đăng lời mời |
 | 7 | Hoàn thiện chất lượng | Bài đo giao diện 24 giờ đạt; script đo app thật đã có, chờ chạy 24 giờ; F-08 chờ số đo; các mục audit nhỏ khác đã xong; còn các mục của bạn |
 | 8 | Nghiệm thu trên máy thật | Chưa làm |
 | 9 | Phát hành `2.0.0` | Đã tạo lại ảnh README; phần còn lại chờ hướng phát hành chốt sau giai đoạn 6A |
@@ -236,9 +236,15 @@ Mục tiêu: có người ngoài thử bản Setup/portable chưa ký trên ph�
 
 Gom các sửa lỗi/hoàn thiện sau `rc.2` (`Có gì mới` đa ngôn ngữ, A-01, A-02 phần nhỏ, A-04/A-04b, A-05, A-09) và runtime .NET `10.0.15` (vá bảo mật Microsoft 10/11/2026) để phát hành bản RC mời cộng đồng dùng thử.
 
+Phạm vi đã mở rộng sau 15/11/2026: PR #38 (30/11) và PR #39 (01/12) đưa vào rc.3 các mục vốn nằm ở giai đoạn 10 và vài tính năng mới (bỏ LibreHardwareMonitor, icon độ phân giải cao, gõ để tìm, ghim mục, lọc nhóm, kéo tệp ra ngoài). Chúng đổi cả đường ẩn/hiện icon và guardian, nên lần `-Live` của rc.2 không còn giá trị cho mã hiện tại. Từ nay rc.3 đóng phạm vi: chỉ nhận sửa lỗi cho tới khi gắn tag.
+
 - [x] **[AI]** Ngày 15/11/2026: đổi mã nguồn sang `2.0.0-rc.3` / `2.0.0.3` (app và guardian), nâng runtime .NET đóng kèm lên `10.0.15`, viết `packaging/release-notes/2.0.0-rc.3.json`, cập nhật CHANGELOG, form/tài liệu và viết [RELEASE_2.0.0-rc.3.md](RELEASE_2.0.0-rc.3.md).
 - [x] **[AI]** Ngày 25/11/2026: đóng gói kèm `TERMS.md` vào Setup/portable/MSIX + thêm nút mở tài liệu pháp lý trên `WelcomeWindow`/`SettingsWindow` + khóa gate kiểm tra đủ 5 file pháp lý; khóa `BackgroundUpdateCheck` sau `HasCompletedOnboarding` và đổi mặc định `AutoCheckUpdates = false` (opt-in theo Luật BVDLCN `91/2025/QH15`).
 - [x] **[AI]** Ngày 30/11/2026: biên dịch `Nepply.DesktopGuardian.exe` bằng `.NET 10 NativeAOT` (`1,91 MiB`, kéo bộ cài xuống `56,50 MiB`); tách `Program.Main` cho các chế độ worker trước khi nạp WPF; bật `EcoQoS` + ngủ đông timer cạnh khi khóa máy/tắt màn hình (`SessionActivityGate`) + đối chiếu `DesktopDirectoryFingerprint`; nâng cấp `ExplorerDesktopVisibility.Locate` 3 tầng cho Windows 11 `24H2–26H2` + `SHGetSettings` + trần đóng `1,5s`; bổ sung đóng gói ký số 2 pha (`Stage`/`Package`), hỗ trợ chứng thư IV trong `SignerRule` và bo góc DWM cho hộp thoại phụ.
+- [x] **[AI]** Ngày 01/12/2026 (PR #39): bỏ `LibreHardwareMonitorLib`, đọc cảm biến bằng DXCore + PDH + PowerProf và `atiadlxx.dll`/`nvml.dll` trong `System32`; icon `SHIL_JUMBO` 88 px; gõ để tìm, Enter mở kết quả đầu; ghim mục; 4 nút lọc nhóm; kéo tệp ra ứng dụng khác (chỉ Copy/Link).
+- [x] **[AI]** Ngày 01/12/2026, rà soát sau #38/#39: phím ghim mục thành phím tắt panel đổi được (`PinItem`, mặc định Ctrl + P, có kiểm trùng); truy vấn nhiệt độ/xung nhịp GPU qua DXCore truyền đúng tham số (trước đó Windows trả `E_POINTER` nên luôn rỗng; đo trên Radeon iGPU ra 51 °C, khớp ADL); bỏ mã GPU kiểu LibreHardwareMonitor đã lưu từ rc.2 để GPU không biến khỏi bảng theo dõi; viết lại ghi chú phát hành rc.3 bằng lời người dùng; mở lại F-05, F-08, A-08, F-22 vì còn thiếu số đo hoặc quyết định.
+- [ ] **[Bạn]** Thử tay trước khi gắn tag, trên bản build từ commit sẽ gắn tag: ẩn icon → khóa máy → mở khóa → mở panel bằng cạnh màn hình; ẩn icon → thoát qua khay → icon trở lại; ẩn icon → kill `Nepply.exe` → guardian NativeAOT khôi phục icon; gõ tìm bằng bộ gõ tiếng Việt, Ctrl + P, kéo một tệp vào trình duyệt.
+- [ ] **[Cả hai]** Nhờ ít nhất một người dùng card NVIDIA và một người dùng Intel (CPU hoặc GPU) gửi số liệu theo dõi: phần đọc NVML, DXCore và PDH mới chỉ thử trên Ryzen 5 4600G (AMD iGPU).
 - [ ] **[Bạn]** Trên đúng commit trên `main` sẽ gắn tag: build Release, chạy `pwsh scripts/Test-DesktopRuntime.ps1 -Live -ReleaseTag v2.0.0-rc.3`, chỉ tiếp tục khi script báo `ACCEPTED`.
 - [ ] **[Bạn]** Đồng ý cho AI (hoặc tự) tạo và push tag `v2.0.0-rc.3`. *Release build* tự chạy, kể cả cổng runtime .NET.
 - [ ] **[Bạn]** Duyệt bước `release` của *Release build*, điền ghi chú song ngữ từ `RELEASE_2.0.0-rc.3.md`, chọn *Pre-release* rồi bấm Publish.
@@ -270,7 +276,7 @@ Không chặn việc xin chữ ký, có thể làm song song từ giai đoạn 4
 Audit trên `aa6cd17` chấm 6,9/10, không có lỗi P0, đánh mã F-01 đến F-23. Đã xong: F-16 (PR #12), lọc file sinh tự động khỏi CodeQL (PR #13), F-06 (PR #14), F-07 (PR #15), F-02 (PR #16). Bài đo 24 giờ trên app thật ở trên là F-01. Các mục dưới đây nhỏ và không đổi tính năng, nên làm trước `2.0.0`; mục lớn nằm ở giai đoạn 10.
 
 - [x] **[AI]** F-15: sửa tài liệu lệch code. `STRUCTURE.md` từng ghi Updates "không polling nền" trong khi kiểm tra mỗi ngày bật mặc định; chú thích đầu `release.yml` còn nói chờ SignPath; số dòng `MainWindow` và `SettingsWindow` ở giai đoạn 10 đã cũ.
-- [x] **[AI]** F-08: thêm `DesktopDirectoryFingerprint` kiểm tra siêu nhẹ metadata thư mục Desktop trước chu kỳ đối chiếu 5 phút để bỏ qua việc sinh tiến trình `--desktop-host` khi thư mục không đổi (giữ chu kỳ dự phòng 60 phút cho biểu tượng ảo của Shell). Số lần quét đầy đủ/từng phần vẫn ghi vào log mỗi giờ cho `Read-AppSoak.ps1`.
+- [ ] **[AI]** F-08 (đã có code, còn thiếu số đo; mục này ghi rõ "có số đo rồi mới quyết định" nhưng code đã vào trước bài 24 giờ). Khi chạy bài 24 giờ, đối chiếu số lần sinh `--desktop-host` lúc rỗi với mục tiêu 0–2 lần mỗi 24 giờ; nếu thiếu quét thì xem lại chu kỳ dự phòng 60 phút. Code: thêm `DesktopDirectoryFingerprint` kiểm tra siêu nhẹ metadata thư mục Desktop trước chu kỳ đối chiếu 5 phút để bỏ qua việc sinh tiến trình `--desktop-host` khi thư mục không đổi (giữ chu kỳ dự phòng 60 phút cho biểu tượng ảo của Shell). Số lần quét đầy đủ/từng phần vẫn ghi vào log mỗi giờ cho `Read-AppSoak.ps1`.
 - [x] **[AI]** F-18: trước đây kiểm tra cập nhật nền thất bại thì chờ 24 giờ, nên máy chưa có mạng trong phút đầu sau khi mở app bỏ lỡ cả ngày. Chủ dự án chốt ngày 06/11/2026:
   - Windows báo không có mạng: không gửi, không tính là thất bại, mỗi giờ xem lại.
   - Có mạng mà thất bại: thử lại sau 12 giờ.
@@ -291,7 +297,7 @@ Audit toàn diện trên `980d80f` (`main`, sau `v2.0.0-rc.2`) đánh mã `A-01`
 - [x] **[AI]** A-05: truyền cửa sổ chủ (`this`), tiêu đề `"Nepply"` và biểu tượng cảnh báo cho `MessageBox.Show` khi lưu bố cục thất bại ở `MainWindow.xaml.cs`.
 - [x] **[AI]** A-06: dịch 8 chú thích tiếng Việt còn sót trong `DesktopEntryReader.cs` sang tiếng Anh cho đồng nhất toàn bộ `src/`.
 - [x] **[AI]** A-07: kiểm tra thẻ `<RuntimeFrameworkVersion></RuntimeFrameworkVersion>` rỗng trong `Nepply.csproj` và `Nepply.Tests.csproj`: đây là thiết kế có chủ đích để xóa giá trị kế thừa từ `Directory.Build.props` trên các dự án `net10.0-windows10.0.19041.0` (tránh ép `Microsoft.Windows.SDK.NET.Ref` nhận số phiên bản `10.0.14` gây lỗi `NETSDK1112`), trong khi `Directory.Build.targets` ghim riêng `.NET` và `WPF`. Đã ghi chú rõ trong `Directory.Build.props`.
-- [x] **[AI]** A-08: thêm `SessionActivityGate` tạm dừng `_edgeTimer` và `_hideTimer` khi khóa phiên Windows hoặc màn hình tắt (`GUID_CONSOLE_DISPLAY_STATE`), kết hợp bật `EcoQoS` (`ProcessPowerThrottling`) khi panel đang ẩn ở xa cạnh để tiết kiệm pin laptop.
+- [ ] **[Cả hai]** A-08 (đã có code, chưa đo): đo CPU cùng bài 24 giờ, mục tiêu khi khóa máy gần 0 %, khi mở máy đứng yên dưới 1,5 %; thử cả độ trễ mở panel bằng cạnh khi EcoQoS đang bật. Code: thêm `SessionActivityGate` tạm dừng `_edgeTimer` và `_hideTimer` khi khóa phiên Windows hoặc màn hình tắt (`GUID_CONSOLE_DISPLAY_STATE`), kết hợp bật `EcoQoS` (`ProcessPowerThrottling`) khi panel đang ẩn ở xa cạnh để tiết kiệm pin laptop.
 - [x] **[AI]** A-09: dùng lại một `StringBuilder(32768)` duy nhất trong `ShellDesktopReader.DestinationIdentity` thay vì cấp phát bốn bộ đệm 32 KB cho mỗi tệp `.lnk`.
 - [x] **[AI]** A-11: bỏ thuật ngữ kỹ thuật nội bộ (`source 2fa1e78`, `UI fixture`, `production automatic installation`, `system icon`, `adapter`, `recovery marker`) trong `README*`, `USER_GUIDE*` và `TROUBLESHOOTING*`, thay bằng lời giải thích dễ hiểu cho người dùng cuối.
 - [ ] **[Cả hai]** A-12: rà soát thống nhất cách gọi `"icon"` và `"biểu tượng"` trong tiếng Việt (như giữa màn chào, Cài đặt và hướng dẫn), làm cùng đợt duyệt bản dịch ở giai đoạn 7.
@@ -314,6 +320,8 @@ Với bản Store: cài từ Store, thử mở panel, monitor, ẩn icon, tự k
 - [ ] **[Bạn]** Windows tiếng Anh và tiếng Việt: ngôn ngữ đầu tiên và bộ cài đúng.
 - [ ] **[Bạn]** Windows 10 22H2.
 - [ ] **[Bạn]** Máy thật khác: Intel, nhiều màn hình với DPI khác nhau, laptop chạy pin.
+- [ ] **[Bạn]** Chạy cùng phần mềm chống gian lận (Riot Vanguard, FACEIT) và khi bật Memory Integrity (HVCI): Nepply không bị chặn, `--sensor-host` nạp `atiadlxx.dll`/`nvml.dll` không gây cảnh báo; kill `--sensor-host` thì panel vẫn chạy.
+- [ ] **[Bạn]** Windows tiếng Đức hoặc Pháp: tải CPU/GPU khớp Task Manager (bộ đếm PDH dùng tên tiếng Anh nên phải chạy được trên mọi ngôn ngữ).
 - [ ] **[Bạn]** Nếu Defender báo nhầm: gửi file tại <https://www.microsoft.com/wdsi/filesubmission> (chọn *Software developer*).
 
 **Xong khi:** mọi mục đạt hoặc có ghi nhận giới hạn rõ ràng.
@@ -367,7 +375,7 @@ Làm dần, mỗi mục một PR riêng. Không gộp với thay đổi tính n�
 
 ### Đơn giản hóa và dung lượng
 
-- [x] **[Cả hai]** F-05: giữ cơ chế chuẩn Explorer `0x7402` + `Nepply.DesktopGuardian` cho bản Setup/portable thay vì chuyển sang `ShowWindow`, đồng thời nâng cấp `Locate()` 3 tầng (`Progman -> WorkerW -> SHELLDLL_DefView`) tương thích Windows 11 `24H2–26H2`.
+- [ ] **[Cả hai]** F-05 (chưa đạt điều kiện): mục này yêu cầu thử thật khi khởi động lại Explorer, khi dùng menu View và khi app crash, rồi viết văn bản quyết định. Ngày 30/11/2026 AI chọn giữ guardian mà chưa có hai việc đó. Còn lại: thử ba tình huống trên bản build mới, ghi kết quả và để chủ dự án chốt. Đã làm: giữ cơ chế chuẩn Explorer `0x7402` + `Nepply.DesktopGuardian` cho bản Setup/portable thay vì chuyển sang `ShowWindow`, đồng thời nâng cấp `Locate()` 3 tầng (`Progman -> WorkerW -> SHELLDLL_DefView`) tương thích Windows 11 `24H2–26H2`.
 - [x] **[AI]** F-14: đã gỡ đường guardian đóng gói không còn chạy (`CopyToCache` trong `DesktopGuardianDeployment.cs`, bước đóng kèm guardian trong `Build-Msix.ps1` và payload MSIX của `verify.yml`, cùng `PackagedGuardianTests` cũ).
 - [x] **[AI]** A-03 (Guardian): chuyển `Nepply.DesktopGuardian.exe` sang biên dịch `.NET 10 NativeAOT` (ghim `Microsoft.DotNet.ILCompiler 10.0.15`), kéo dung lượng từ `73,56 MiB` xuống `1,91 MiB` và giảm `Setup.exe` xuống `56,50 MiB`.
 - [x] **[AI]** A-03 (App): đã đối chiếu tài liệu `.NET 10` và bác bỏ bật `EnableCompressionInSingleFile` trên `Nepply.exe` vì cơ chế giải nén vào bộ nhớ riêng làm tăng Private Working Set khi chạy nhiều tiến trình (`UI`, `--sensor-host`, `--desktop-host`).
@@ -376,12 +384,23 @@ Làm dần, mỗi mục một PR riêng. Không gộp với thay đổi tính n�
 ### Độ bền và tài liệu
 
 - [x] **[AI]** F-17: đặt trần chờ đóng app `ShutdownRestoreBudget = 1500 ms` trên luồng giao diện trong `DesktopIconService.Dispose()` để Explorer/guardian chậm không giữ treo cửa sổ lúc thoát.
-- [x] **[AI]** F-22: bổ sung `SHGetSettings(SSF_HIDEICONS)` và `WaitForVisibilitySettle` dưới khóa mutex trong `ExplorerDesktopVisibility` để chờ trạng thái ổn định sau lệnh `0x7402`, tránh việc thử lại bật/tắt icon hai lần khi Explorer bận.
+- [ ] **[AI]** F-22 (đã có code, chưa thử với Explorer treo). Rủi ro cần thử: `SetVisible` giờ đòi cả `SysListView32` lẫn cờ `fHideIcons` khớp trong 600 ms; nếu Windows không cập nhật cờ dù icon đã ẩn, app báo lỗi ẩn icon sai (lần thử lại thì đúng vì kiểm `IsWindowVisible` trước). Code: bổ sung `SHGetSettings(SSF_HIDEICONS)` và `WaitForVisibilitySettle` dưới khóa mutex trong `ExplorerDesktopVisibility` để chờ trạng thái ổn định sau lệnh `0x7402`, tránh việc thử lại bật/tắt icon hai lần khi Explorer bận.
 - [x] **[AI]** Viết tài liệu kiến trúc tiếng Anh ([STRUCTURE.en.md](../architecture/STRUCTURE.en.md), [MODULES.en.md](../architecture/MODULES.en.md)), bổ sung sơ đồ tiến trình và sơ đồ các trạng thái ẩn, khôi phục icon vào cả bản Anh và Việt, vì repo đã Public.
 
 ### Phân phối và vận hành
 
 - [ ] **[Cả hai]** Đưa Nepply lên winget sau khi có bản ký.
+- [ ] **[Cả hai]** Thêm bản `win-arm64` (build song song trên CI), sau khi bản `win-x64` ổn định.
+
+### Ý tưởng tính năng sau 2.0.0 (chưa chốt)
+
+Gộp từ kế hoạch riêng của Antigravity ngày 18/11/2026 (nằm ngoài repo; từ 01/12/2026 chỉ dùng tệp này). Đây là đề xuất, chủ dự án chốt từng mục sau đợt dùng thử 6A.
+
+- [ ] **[Bạn]** Xem nhanh thư mục một cấp trên panel (chỉ đọc, tối đa khoảng 50 mục, mở bằng chuột giữa hoặc Space).
+- [ ] **[Bạn]** Phím Delete đưa mục vào Thùng rác qua Windows (có hộp xác nhận của Windows, tắt khi đang gõ tìm). Không tự viết đổi tên bằng F2; menu chuột phải đã có.
+- [ ] **[Bạn]** Nhóm ảo (3–5 nhóm) chỉ khi ghim mục và 4 nút lọc chưa đủ.
+- [ ] **[Bạn]** Chỉ báo cạnh màn hình cho người mới, mặc định tắt.
+- [ ] **[Bạn]** Không làm tự cập nhật cho bản portable (rủi ro bị phần mềm diệt virus báo nhầm); người dùng portable cập nhật qua trang Releases hoặc winget.
 - [ ] **[AI]** Khi Inno Setup trong `release.yml` đổi phiên bản, đối chiếu `packaging/inno/Languages/Vietnamese.isl` với `Default.isl` mới.
 - [x] **[AI]** Bỏ hẳn tên sản phẩm cũ khỏi mutex, thư mục dữ liệu, bộ cài và tài liệu, theo quyết định của chủ dự án ngày 05/11/2026. Không giữ migration: ai đang dùng `2.0.0-rc.1` phải gỡ bản đó trước khi cài bản mới; CHANGELOG và `RELEASE_2.0.0.md` đã ghi rõ.
 - [ ] **[Bạn]** Ký mọi bản bằng cùng chứng thư: uy tín SmartScreen tăng dần theo lượt tải của cùng chứng thư.
